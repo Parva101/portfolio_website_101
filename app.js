@@ -1,0 +1,223 @@
+const agentNodes = Array.from(document.querySelectorAll(".orbit-node"));
+const agentPanels = Array.from(document.querySelectorAll(".agent-panel"));
+
+const handoff = document.getElementById("handoff");
+const handoffPath = document.getElementById("handoff-path");
+const handoffLabel = document.getElementById("handoff-label");
+const handoffParticles = Array.from(document.querySelectorAll(".handoff-particle"));
+const handoffSvg = handoff ? handoff.querySelector("svg") : null;
+
+const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+let activeAgent =
+  agentNodes.find((node) => node.classList.contains("is-active"))?.dataset.agent ||
+  "navigator";
+let handoffSwarmFrame = null;
+
+const callButtons = Array.from(document.querySelectorAll(".call-trigger"));
+
+const updateHandoffViewBox = () => {
+  if (!handoff || !handoffSvg) {
+    return;
+  }
+  const rect = handoff.getBoundingClientRect();
+  handoffSvg.setAttribute("viewBox", `0 0 ${rect.width} ${rect.height}`);
+};
+
+
+const animateHandoffSwarm = (duration = 620) => {
+  if (!handoffPath || handoffParticles.length === 0 || prefersReducedMotion.matches) {
+    return;
+  }
+
+  const length = handoffPath.getTotalLength();
+  const particleSize = handoffParticles[0]?.offsetWidth || 10;
+
+  if (handoffSwarmFrame) {
+    cancelAnimationFrame(handoffSwarmFrame);
+  }
+
+  const start = performance.now();
+  const tick = (now) => {
+    const elapsed = now - start;
+    let activeCount = 0;
+
+    handoffParticles.forEach((particle) => {
+      const delay = Number.parseInt(particle.dataset.delay || "0", 10);
+      const localTime = elapsed - delay;
+      if (localTime < 0) {
+        particle.style.opacity = "0";
+        return;
+      }
+
+      const progress = Math.min(localTime / duration, 1);
+      const point = handoffPath.getPointAtLength(length * progress);
+      particle.style.transform = `translate(${point.x - particleSize / 2}px, ${
+        point.y - particleSize / 2
+      }px)`;
+      particle.style.opacity = progress < 1 ? "1" : "0";
+
+      if (progress < 1) {
+        activeCount += 1;
+      }
+    });
+
+    if (activeCount > 0) {
+      handoffSwarmFrame = requestAnimationFrame(tick);
+    }
+  };
+
+  handoffSwarmFrame = requestAnimationFrame(tick);
+};
+
+const startHandoff = (fromNode, toNode) => {
+  if (!handoff || !handoffPath || !handoffSvg || !fromNode || !toNode) {
+    return;
+  }
+
+  updateHandoffViewBox();
+  const handoffRect = handoff.getBoundingClientRect();
+  const fromRect = fromNode.getBoundingClientRect();
+  const toRect = toNode.getBoundingClientRect();
+
+  const startX = fromRect.left + fromRect.width / 2 - handoffRect.left;
+  const startY = fromRect.top + fromRect.height / 2 - handoffRect.top;
+  const endX = toRect.left + toRect.width / 2 - handoffRect.left;
+  const endY = toRect.top + toRect.height / 2 - handoffRect.top;
+
+  const controlX = (startX + endX) / 2;
+  const controlY = Math.max(40, Math.min(startY, endY) - 160);
+  const pathData = `M ${startX} ${startY} Q ${controlX} ${controlY} ${endX} ${endY}`;
+
+  handoffPath.setAttribute("d", pathData);
+  const length = handoffPath.getTotalLength();
+  handoffPath.style.strokeDasharray = `${length}`;
+  handoffPath.style.strokeDashoffset = `${length}`;
+
+  const fromLabel = fromNode.querySelector(".orbit-title")?.textContent?.trim() || "Agent";
+  const toLabel = toNode.querySelector(".orbit-title")?.textContent?.trim() || "Agent";
+  if (handoffLabel) {
+    handoffLabel.textContent = `Transfer: ${fromLabel} to ${toLabel}`;
+  }
+
+  handoff.classList.add("is-active");
+  requestAnimationFrame(() => {
+    handoffPath.style.strokeDashoffset = "0";
+    animateHandoffSwarm();
+  });
+
+  window.setTimeout(() => {
+    handoff.classList.remove("is-active");
+  }, 680);
+};
+
+const setActiveAgent = (targetAgent, node) => {
+  if (!targetAgent || targetAgent === activeAgent) {
+    return;
+  }
+
+  const fromNode = agentNodes.find((btn) => btn.dataset.agent === activeAgent);
+  const fromPanel = agentPanels.find((panel) => panel.dataset.agent === activeAgent);
+  const toPanel = agentPanels.find((panel) => panel.dataset.agent === targetAgent);
+
+  startHandoff(fromNode, node);
+
+  agentNodes.forEach((btn) => {
+    const isActive = btn === node;
+    btn.classList.toggle("is-active", isActive);
+    btn.setAttribute("aria-selected", isActive ? "true" : "false");
+  });
+
+  if (fromPanel) {
+    fromPanel.classList.remove("is-active");
+  }
+
+  window.setTimeout(() => {
+    if (fromPanel) {
+      fromPanel.hidden = true;
+    }
+    if (toPanel) {
+      toPanel.hidden = false;
+      toPanel.classList.remove("is-active");
+      void toPanel.offsetWidth;
+      toPanel.classList.add("is-active");
+    }
+  }, 300);
+
+  activeAgent = targetAgent;
+};
+
+agentNodes.forEach((node, index) => {
+  node.addEventListener("click", () => {
+    setActiveAgent(node.dataset.agent, node);
+  });
+
+  node.addEventListener("keydown", (event) => {
+    const keys = ["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp"];
+    if (!keys.includes(event.key)) {
+      return;
+    }
+    event.preventDefault();
+    const direction = event.key === "ArrowRight" || event.key === "ArrowDown" ? 1 : -1;
+    const nextIndex = (index + direction + agentNodes.length) % agentNodes.length;
+    const nextNode = agentNodes[nextIndex];
+    nextNode.focus();
+    setActiveAgent(nextNode.dataset.agent, nextNode);
+  });
+});
+
+const setStatus = (element, message, isError = false) => {
+  if (!element) {
+    return;
+  }
+  element.textContent = message;
+  element.style.color = isError ? "#b42318" : "";
+};
+
+callButtons.forEach((button) => {
+  const statusId = button.dataset.status;
+  const statusEl = statusId ? document.getElementById(statusId) : null;
+
+  button.addEventListener("click", async () => {
+    if (button.disabled) {
+      return;
+    }
+
+    const endpoint = button.dataset.endpoint || "/api/agentic-call";
+    const payload = {
+      source: "portfolio",
+      agent: activeAgent,
+      timestamp: new Date().toISOString(),
+    };
+
+    button.disabled = true;
+    button.classList.add("is-loading");
+    setStatus(statusEl, "Connecting to the AI agent...");
+
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Request failed: ${response.status}`);
+      }
+
+      setStatus(statusEl, "AI call queued. You will be connected shortly.");
+    } catch (error) {
+      setStatus(statusEl, "Unable to start call. Wire the API endpoint and try again.", true);
+      console.error(error);
+    } finally {
+      window.setTimeout(() => {
+        button.disabled = false;
+        button.classList.remove("is-loading");
+      }, 1000);
+    }
+  });
+});
+
+updateHandoffViewBox();
+window.addEventListener("resize", () => {
+  updateHandoffViewBox();
+});

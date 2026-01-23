@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parva Sheta | Agentic AI Portfolio</title>
+    <meta
+      name="description"
+      content="Agentic AI portfolio for Parva Sheta: multi-agent systems, voice AI, and production-ready intelligence."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Space+Grotesk:wght@400;500;600&family=Unbounded:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="aurora" aria-hidden="true"></div>
+    <div class="ambient-grid" aria-hidden="true"></div>
+    <div class="noise" aria-hidden="true"></div>
+
+    <div id="handoff" class="handoff" aria-hidden="true">
+      <svg class="handoff-path" viewBox="0 0 100 100" preserveAspectRatio="none">
+        <path id="handoff-path" d=""></path>
+      </svg>
+      <div class="handoff-scan"></div>
+      <div class="handoff-swarm" aria-hidden="true">
+        <span class="handoff-particle" data-delay="0"></span>
+        <span class="handoff-particle" data-delay="90"></span>
+        <span class="handoff-particle" data-delay="180"></span>
+        <span class="handoff-particle" data-delay="270"></span>
+        <span class="handoff-particle" data-delay="360"></span>
+        <span class="handoff-particle" data-delay="450"></span>
+        <span class="handoff-particle" data-delay="540"></span>
+        <span class="handoff-particle" data-delay="630"></span>
+        <span class="handoff-particle" data-delay="720"></span>
+        <span class="handoff-particle" data-delay="810"></span>
+        <span class="handoff-particle" data-delay="900"></span>
+        <span class="handoff-particle" data-delay="990"></span>
+      </div>
+      <div class="handoff-label" id="handoff-label">Transfer in progress</div>
+    </div>
+
+    <main class="shell">
+      <header class="hero">
+        <div class="hero-copy">
+          <span class="eyebrow">Agentic AI Portfolio</span>
+          <h1>Parva Sheta</h1>
+          <p class="tagline">
+            M.S. Computer Science (May 2027) building scalable AI systems,
+            multi-agent orchestration, and voice-first experiences.
+          </p>
+          <div class="cta-row">
+            <a
+              class="cta primary"
+              href="https://linkedin.com/in/parvasheta/"
+              target="_blank"
+              rel="noopener"
+            >
+              LinkedIn
+            </a>
+            <a class="cta secondary" href="mailto:parvasheta@gmail.com">Email</a>
+            <a
+              class="cta ghost"
+              href="https://github.com/Parva101"
+              target="_blank"
+              rel="noopener"
+            >
+              GitHub
+            </a>
+            <a class="cta ghost" href="resume.pdf" target="_blank" rel="noopener">
+              View Resume
+            </a>
+          </div>
+          <p id="call-status" class="call-status" role="status" aria-live="polite"></p>
+          <div class="meta-row">
+            <span class="pill">Tempe, AZ</span>
+            <span class="pill">+1 (602) 740-6693</span>
+            <span class="pill">Summer 2026 Internship</span>
+          </div>
+        </div>
+
+        <div class="hero-orbit-group">
+          <div class="hero-orbit">
+            <button
+              class="core-node call-trigger"
+              type="button"
+              data-endpoint="/api/agentic-call"
+              data-status="call-status"
+              aria-label="Start a call with me"
+            >
+              <span class="core-label">Core Agent</span>
+              <span class="core-title">Start a call<br />with me</span>
+              <span class="core-subtitle">Multi-Agent Systems</span>
+            </button>
+            <div class="orbit orbit-one"></div>
+            <div class="orbit orbit-two"></div>
+            <div class="orbit orbit-three"></div>
+            <nav class="orbit-nav" role="tablist" aria-label="Agent router">
+              <button
+                class="orbit-node is-active"
+                role="tab"
+                aria-selected="true"
+                aria-controls="panel-navigator"
+                id="tab-navigator"
+                data-agent="navigator"
+                style="--angle: -120deg;"
+              >
+                <span class="orbit-title">Navigator</span>
+                <span class="orbit-sub">Overview</span>
+                <span class="orbit-status">Active</span>
+              </button>
+              <button
+                class="orbit-node"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-builder"
+                id="tab-builder"
+                data-agent="builder"
+                style="--angle: -60deg;"
+              >
+                <span class="orbit-title">Builder</span>
+                <span class="orbit-sub">Projects</span>
+                <span class="orbit-status">Warm</span>
+              </button>
+            <button
+              class="orbit-node"
+              role="tab"
+              aria-selected="false"
+              aria-controls="panel-chronicle"
+              id="tab-chronicle"
+              data-agent="chronicle"
+              style="--angle: 0deg;"
+            >
+              <span class="orbit-title">Chronicle</span>
+              <span class="orbit-sub">Experience</span>
+              <span class="orbit-status">Listening</span>
+            </button>
+              <button
+                class="orbit-node"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-stack"
+                id="tab-stack"
+                data-agent="stack"
+                style="--angle: 60deg;"
+              >
+                <span class="orbit-title">Stack</span>
+                <span class="orbit-sub">Tooling</span>
+                <span class="orbit-status">Indexed</span>
+              </button>
+              <button
+                class="orbit-node"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-archive"
+                id="tab-archive"
+                data-agent="archive"
+                style="--angle: 120deg;"
+              >
+                <span class="orbit-title">Archivist</span>
+                <span class="orbit-sub">Timeline</span>
+                <span class="orbit-status">Ready</span>
+              </button>
+              <button
+                class="orbit-node"
+                role="tab"
+                aria-selected="false"
+                aria-controls="panel-contact"
+                id="tab-contact"
+                data-agent="contact"
+                style="--angle: 180deg;"
+              >
+                <span class="orbit-title">Connector</span>
+                <span class="orbit-sub">Contact</span>
+                <span class="orbit-status">Open</span>
+              </button>
+            </nav>
+          </div>
+          <div class="orbit-hint" aria-hidden="true">Click nodes to route control.</div>
+        </div>
+      </header>
+
+      <section class="command">
+        <div class="section-head">
+          <div class="section-head-row">
+            <h2>Agent Console</h2>
+            <div class="console-status" aria-label="Current focus">
+              <div class="focus-row">
+                <span class="focus-stack">
+                  <span>Agentic AI</span>
+                  <span>Systems</span>
+                </span>
+                <span class="focus-sep" aria-hidden="true">&bull;</span>
+                <span>Conversational AI</span>
+                <span class="focus-sep" aria-hidden="true">&bull;</span>
+                <span>ML</span>
+                <span class="focus-sep" aria-hidden="true">&bull;</span>
+                <span>RAG</span>
+                <span class="focus-sep" aria-hidden="true">&bull;</span>
+                <span class="focus-stack">
+                  <span>Data</span>
+                  <span>Analysis</span>
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="console">
+          <div class="agent-panels">
+            <section
+              class="agent-panel is-active"
+              role="tabpanel"
+              id="panel-navigator"
+              aria-labelledby="tab-navigator"
+              data-agent="navigator"
+            >
+              <div class="panel-header">
+                <div>
+                  <h3>Navigator Agent</h3>
+                  <p>Primary mission: ship scalable AI systems that feel human, fast, and reliable.</p>
+                </div>
+                <div class="panel-meta">
+                  <span class="tag">Multi-agent orchestration</span>
+                  <span class="tag">Voice AI</span>
+                  <span class="tag">RAG systems</span>
+                </div>
+              </div>
+              <div class="panel-grid">
+                <div class="panel-card">
+                  <h4>Mission Brief</h4>
+                  <p>
+                    I build agentic AI products that move beyond demos into production:
+                    multi-LLM routing, secure tools, and real-time voice experiences.
+                  </p>
+                  <p>Currently pursuing M.S. Computer Science (May 2027) while targeting a Summer 2026 internship.</p>
+                </div>
+                <div class="panel-card">
+                  <h4>Focus Areas</h4>
+                  <ul class="clean-list">
+                    <li>Conversation infrastructure for 50+ concurrent sessions</li>
+                    <li>Agent memory with fast retrieval and grounded responses</li>
+                    <li>Voice agents that hand off seamlessly to human teams</li>
+                  </ul>
+                </div>
+                <div class="panel-card">
+                  <h4>System Signals</h4>
+                  <ul class="signal-list">
+                    <li><span>Active region</span><strong>Tempe, AZ</strong></li>
+                    <li><span>Primary stack</span><strong>Python, LangGraph, FastAPI</strong></li>
+                    <li><span>Working mode</span><strong>Product builder + researcher</strong></li>
+                  </ul>
+                </div>
+              </div>
+            </section>
+
+            <section
+              class="agent-panel"
+              role="tabpanel"
+              id="panel-builder"
+              aria-labelledby="tab-builder"
+              data-agent="builder"
+              hidden
+            >
+              <div class="panel-header">
+                <div>
+                  <h3>Builder Agent</h3>
+                  <p>Primary mission: craft systems that feel alive and useful.</p>
+                </div>
+                <div class="panel-meta">
+                  <span class="tag">Voice-first UX</span>
+                  <span class="tag">Tool calling</span>
+                  <span class="tag">Prototypes to production</span>
+                </div>
+              </div>
+              <div class="panel-grid">
+                <div class="panel-card">
+                  <h4>Realtime VoiceAI Image Editor</h4>
+                  <p>Real-time voice-controlled image editor that translates speech into tool calls for image operations.</p>
+                  <ul class="clean-list">
+                    <li>Gradio + FastRTC UI streams mic input and image</li>
+                    <li>STT to LangGraph ReAct agent to tool-based edits</li>
+                    <li>File manager versions outputs for rapid iteration</li>
+                  </ul>
+                  <a
+                    class="text-link"
+                    href="https://github.com/Parva101/realtime-voiceAI-image-editor"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    View project
+                  </a>
+                </div>
+                <div class="panel-card">
+                  <h4>Donna AI</h4>
+                  <p>Proactive personal assistant for meetings, schedule planning, and real-world tasks.</p>
+                  <ul class="clean-list">
+                    <li>Integrates Gmail, Calendar, Slack, Zoom workflows</li>
+                    <li>Urgency scoring and proactive alerts</li>
+                    <li>Voice-driven appointment booking and call flows</li>
+                  </ul>
+                  <a
+                    class="text-link"
+                    href="https://github.com/Parva101/donna.ai"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    View project
+                  </a>
+                </div>
+              </div>
+            </section>
+
+            <section
+              class="agent-panel"
+              role="tabpanel"
+              id="panel-chronicle"
+              aria-labelledby="tab-chronicle"
+              data-agent="chronicle"
+              hidden
+            >
+              <div class="panel-header">
+                <div>
+                  <h3>Chronicle Agent</h3>
+                  <p>Primary mission: translate real-world problems into measurable outcomes.</p>
+                </div>
+                <div class="panel-meta">
+                  <span class="tag">Production AI</span>
+                  <span class="tag">Voice + RAG</span>
+                  <span class="tag">Enterprise delivery</span>
+                </div>
+              </div>
+              <div class="panel-grid">
+                <div class="panel-card">
+                  <h4>AI/ML Engineer - Softqube Technologies</h4>
+                  <p class="muted">Dec 2024 - Jul 2025 | Ahmedabad, India</p>
+                  <ul class="clean-list">
+                    <li>Shipped the core logic for a multi-agent MIA platform supporting 50+ concurrent conversations.</li>
+                    <li>Built persistent memory with RAG ingestion across PDFs, DOCX, TXT, CSV and fast retrieval around 150ms.</li>
+                    <li>Integrated Twilio SIP and Zoom APIs for real-time calls, outbound campaigns, and faster agent handoffs.</li>
+                    <li>Implemented governance: call transcripts, audit logs, and PII redaction.</li>
+                  </ul>
+                </div>
+                <div class="panel-card">
+                  <h4>Advanced Analytics Intern - Optimal Strategix Group</h4>
+                  <p class="muted">Sep 2023 - Dec 2023 | Bangalore, India</p>
+                  <ul class="clean-list">
+                    <li>Built a structured dataset from e-commerce journeys using video OCR and computer vision.</li>
+                    <li>Designed an OpenCV + Pillow pipeline to preprocess images for Tesseract OCR.</li>
+                    <li>Normalized key entities (product names, reviews, price) for downstream analytics.</li>
+                  </ul>
+                </div>
+                <div class="panel-card">
+                  <h4>Outcomes</h4>
+                  <ul class="signal-list">
+                    <li><span>LLM routing</span><strong>OpenAI, Anthropic, Gemini, Llama</strong></li>
+                    <li><span>Voice impact</span><strong>Twilio + Zoom voice agents</strong></li>
+                    <li><span>ML deployment</span><strong>88% occupancy prediction</strong></li>
+                  </ul>
+                </div>
+              </div>
+            </section>
+
+            <section
+              class="agent-panel"
+              role="tabpanel"
+              id="panel-stack"
+              aria-labelledby="tab-stack"
+              data-agent="stack"
+              hidden
+            >
+              <div class="panel-header">
+                <div>
+                  <h3>Stack Agent</h3>
+                  <p>Primary mission: keep the toolkit sharp and production ready.</p>
+                </div>
+                <div class="panel-meta">
+                  <span class="tag">Python</span>
+                  <span class="tag">LangGraph</span>
+                  <span class="tag">Computer Vision</span>
+                </div>
+              </div>
+              <div class="panel-grid">
+                <div class="panel-card">
+                  <h4>Programming Languages</h4>
+                  <div class="pill-grid">
+                    <span>Python</span>
+                    <span>SQL</span>
+                    <span>Git</span>
+                    <span>R</span>
+                    <span>C</span>
+                    <span>C++</span>
+                    <span>Java</span>
+                  </div>
+                </div>
+                <div class="panel-card">
+                  <h4>Frameworks and Libraries</h4>
+                  <div class="pill-grid">
+                    <span>LangChain</span>
+                    <span>LangGraph</span>
+                    <span>Pandas</span>
+                    <span>NumPy</span>
+                    <span>LiveKit</span>
+                    <span>FastAPI</span>
+                    <span>Scikit-Learn</span>
+                    <span>OpenCV</span>
+                    <span>CrewAI</span>
+                    <span>FAISS</span>
+                    <span>PostgreSQL</span>
+                    <span>Streamlit</span>
+                    <span>AWS</span>
+                    <span>PyTorch</span>
+                    <span>TensorFlow</span>
+                    <span>Pinecone</span>
+                    <span>PyTesseract</span>
+                    <span>Seaborn</span>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <section
+              class="agent-panel"
+              role="tabpanel"
+              id="panel-archive"
+              aria-labelledby="tab-archive"
+              data-agent="archive"
+              hidden
+            >
+              <div class="panel-header">
+                <div>
+                  <h3>Archivist Agent</h3>
+                  <p>Primary mission: map the timeline and credentials.</p>
+                </div>
+                <div class="panel-meta">
+                  <span class="tag">GPA 3.78</span>
+                  <span class="tag">GPA 3.08</span>
+                </div>
+              </div>
+              <div class="panel-grid">
+                <div class="panel-card">
+                  <h4>Arizona State University</h4>
+                  <p class="muted">M.S. Computer Science | Aug 2025 - May 2027</p>
+                  <p>Focus on scalable AI systems, conversational AI, and multi-agent frameworks.</p>
+                  <span class="badge">GPA 3.78</span>
+                </div>
+                <div class="panel-card">
+                  <h4>Vellore Institute of Technology</h4>
+                  <p class="muted">B.Tech Computer Science | Apr 2021 - May 2025</p>
+                  <p>Foundation in data analysis, OOP, computer vision, and microservices.</p>
+                  <span class="badge">GPA 3.08</span>
+                </div>
+              </div>
+            </section>
+
+            <section
+              class="agent-panel"
+              role="tabpanel"
+              id="panel-contact"
+              aria-labelledby="tab-contact"
+              data-agent="contact"
+              hidden
+            >
+              <div class="panel-header">
+                <div>
+                  <h3>Connector Agent</h3>
+                  <p>Primary mission: open channels and route collaboration requests.</p>
+                </div>
+                <div class="panel-meta">
+                  <span class="tag">Open to internships</span>
+                  <span class="tag">Agentic AI systems</span>
+                  <span class="tag">Voice infrastructure</span>
+                </div>
+              </div>
+              <div class="panel-grid">
+                <div class="panel-card">
+                  <h4>Connect</h4>
+                  <ul class="clean-list">
+                    <li>
+                      Email:
+                      <a class="text-link" href="mailto:parvasheta@gmail.com">parvasheta@gmail.com</a>
+                    </li>
+                    <li>
+                      Phone:
+                      <a class="text-link" href="tel:+16027406693">+1 (602) 740-6693</a>
+                    </li>
+                    <li>
+                      LinkedIn:
+                      <a
+                        class="text-link"
+                        href="https://linkedin.com/in/parvasheta/"
+                        target="_blank"
+                        rel="noopener"
+                      >
+                        linkedin.com/in/parvasheta
+                      </a>
+                    </li>
+                    <li>
+                      GitHub:
+                      <a
+                        class="text-link"
+                        href="https://github.com/Parva101"
+                        target="_blank"
+                        rel="noopener"
+                      >
+                        github.com/Parva101
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+                <div class="panel-card">
+                  <h4>Start an AI Call</h4>
+                  <p>Click to connect with my AI front desk. Your backend can later handle routing and voice.</p>
+                  <button
+                    class="cta primary call-trigger"
+                    data-endpoint="/api/agentic-call"
+                    data-status="call-status-secondary"
+                  >
+                    Start AI Call
+                  </button>
+                  <p
+                    class="call-status"
+                    id="call-status-secondary"
+                    role="status"
+                    aria-live="polite"
+                  ></p>
+                </div>
+                <div class="panel-card">
+                  <h4>Availability</h4>
+                  <ul class="signal-list">
+                    <li><span>Internship</span><strong>Summer 2026</strong></li>
+                    <li><span>Location</span><strong>Tempe, AZ (open to remote)</strong></li>
+                    <li><span>Focus</span><strong>Agentic AI, voice, RAG</strong></li>
+                  </ul>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      <footer class="footer">
+        <div>
+          <strong>Parva Sheta</strong>
+          <span>Agentic AI Portfolio</span>
+        </div>
+        <div>
+          <span>Designed as an agent swarm experience.</span>
+          <span>Built with HTML, CSS, and JS.</span>
+        </div>
+      </footer>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
