@@ -15,7 +15,24 @@ let handoffSwarmFrame = null;
 
 const callButtons = Array.from(document.querySelectorAll(".call-trigger"));
 const bgVideo = document.querySelector(".bg-video");
+const coreNode = document.querySelector(".core-node");
 let activeRoom = null;
+const remoteAudioEls = new Map();
+
+const setCoreState = (state) => {
+  if (!coreNode) {
+    return;
+  }
+  coreNode.classList.toggle("is-connecting", state === "connecting");
+  coreNode.classList.toggle("is-live", state === "live");
+};
+
+const cleanupRemoteAudio = () => {
+  remoteAudioEls.forEach((element) => {
+    element.remove();
+  });
+  remoteAudioEls.clear();
+};
 
 const updateHandoffViewBox = () => {
   if (!handoff || !handoffSvg) {
@@ -193,6 +210,7 @@ callButtons.forEach((button) => {
     button.disabled = true;
     button.classList.add("is-loading");
     setStatus(statusEl, "Connecting to the AI agent...");
+    setCoreState("connecting");
 
     try {
       const response = await fetch(endpoint, {
@@ -219,19 +237,69 @@ callButtons.forEach((button) => {
       if (activeRoom) {
         activeRoom.disconnect();
         activeRoom = null;
+        cleanupRemoteAudio();
       }
 
       const room = new livekitClient.Room({
         adaptiveStream: true,
         dynacast: true,
       });
+      let gotRemoteAudio = false;
+      let audioWaitTimer = null;
+
+      room.on(livekitClient.RoomEvent.TrackSubscribed, (track, publication, participant) => {
+        if (track.kind !== livekitClient.Track.Kind.Audio) {
+          return;
+        }
+        gotRemoteAudio = true;
+        if (audioWaitTimer) {
+          window.clearTimeout(audioWaitTimer);
+          audioWaitTimer = null;
+        }
+        const audioEl = track.attach();
+        audioEl.autoplay = true;
+        audioEl.playsInline = true;
+        audioEl.classList.add("remote-audio");
+        document.body.appendChild(audioEl);
+        audioEl.play().catch(() => {});
+        remoteAudioEls.set(track.sid, audioEl);
+
+        const name = participant?.identity ? ` (${participant.identity})` : "";
+        setStatus(statusEl, `Connected. Listening to agent audio${name}.`);
+      });
+
+      room.on(livekitClient.RoomEvent.TrackUnsubscribed, (track) => {
+        if (track.kind !== livekitClient.Track.Kind.Audio) {
+          return;
+        }
+        const element = remoteAudioEls.get(track.sid);
+        if (element) {
+          track.detach(element);
+          element.remove();
+          remoteAudioEls.delete(track.sid);
+        }
+      });
+
+      room.on(livekitClient.RoomEvent.Disconnected, () => {
+        cleanupRemoteAudio();
+        setCoreState("idle");
+        setStatus(statusEl, "Call ended.");
+      });
+
       await room.connect(data.url, data.token);
       await room.localParticipant.setMicrophoneEnabled(true);
       activeRoom = room;
+      setCoreState("live");
 
+      if (!gotRemoteAudio) {
+        audioWaitTimer = window.setTimeout(() => {
+          setStatus(statusEl, "Connected. Waiting for agent audio...");
+        }, 3500);
+      }
       setStatus(statusEl, "Connected. Mic is live.");
     } catch (error) {
       setStatus(statusEl, "Unable to start call. Check the LiveKit API and try again.", true);
+      setCoreState("idle");
       console.error(error);
     } finally {
       window.setTimeout(() => {

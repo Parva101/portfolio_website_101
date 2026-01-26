@@ -431,11 +431,60 @@ h1 {
   font-size: 1.4rem;
   line-height: 1.15;
   margin: 8px 0 4px;
+  transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
 .core-subtitle {
   font-size: 0.9rem;
   color: var(--ink-soft);
+}
+
+.core-visualizer {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 6px;
+  height: 26px;
+  margin: 10px 0 4px;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.core-visualizer span {
+  width: 6px;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--accent), rgba(70, 227, 210, 0.3));
+  animation: core-bars 1.1s ease-in-out infinite;
+  animation-delay: calc(var(--i) * 0.12s);
+}
+
+.core-live-label {
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(70, 227, 210, 0.85);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+
+.core-node.is-live .core-title {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+
+.core-node.is-live .core-visualizer,
+.core-node.is-live .core-live-label {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.core-node.is-connecting .core-visualizer {
+  opacity: 0.6;
+  transform: translateY(0);
 }
 
 .orbit {
@@ -778,6 +827,10 @@ h1 {
   font-weight: 600;
 }
 
+.remote-audio {
+  display: none;
+}
+
 .footer {
   margin-top: 48px;
   padding: 22px 0 0;
@@ -927,6 +980,18 @@ h1 {
   }
   to {
     transform: translate(-50%, -50%) rotate(360deg);
+  }
+}
+
+@keyframes core-bars {
+  0%,
+  100% {
+    height: 6px;
+    opacity: 0.6;
+  }
+  50% {
+    height: 26px;
+    opacity: 1;
   }
 }
 
