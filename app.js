@@ -14,6 +14,8 @@ let activeAgent =
 let handoffSwarmFrame = null;
 
 const callButtons = Array.from(document.querySelectorAll(".call-trigger"));
+const bgVideo = document.querySelector(".bg-video");
+let activeRoom = null;
 
 const updateHandoffViewBox = () => {
   if (!handoff || !handoffSvg) {
@@ -22,7 +24,6 @@ const updateHandoffViewBox = () => {
   const rect = handoff.getBoundingClientRect();
   handoffSvg.setAttribute("viewBox", `0 0 ${rect.width} ${rect.height}`);
 };
-
 
 const animateHandoffSwarm = (duration = 620) => {
   if (!handoffPath || handoffParticles.length === 0 || prefersReducedMotion.matches) {
@@ -204,9 +205,31 @@ callButtons.forEach((button) => {
         throw new Error(`Request failed: ${response.status}`);
       }
 
-      setStatus(statusEl, "AI call queued. You will be connected shortly.");
+      const data = await response.json();
+      if (!data?.url || !data?.token) {
+        throw new Error("Invalid response from call endpoint.");
+      }
+
+      if (!window.LiveKit?.Room) {
+        throw new Error("LiveKit client not loaded.");
+      }
+
+      if (activeRoom) {
+        activeRoom.disconnect();
+        activeRoom = null;
+      }
+
+      const room = new window.LiveKit.Room({
+        adaptiveStream: true,
+        dynacast: true,
+      });
+      await room.connect(data.url, data.token);
+      await room.localParticipant.setMicrophoneEnabled(true);
+      activeRoom = room;
+
+      setStatus(statusEl, "Connected. Mic is live.");
     } catch (error) {
-      setStatus(statusEl, "Unable to start call. Wire the API endpoint and try again.", true);
+      setStatus(statusEl, "Unable to start call. Check the LiveKit API and try again.", true);
       console.error(error);
     } finally {
       window.setTimeout(() => {
@@ -221,3 +244,26 @@ updateHandoffViewBox();
 window.addEventListener("resize", () => {
   updateHandoffViewBox();
 });
+
+if (bgVideo && document.body.dataset.bg === "video" && !prefersReducedMotion.matches) {
+  const enableVideo = () => {
+    document.body.classList.add("video-ready");
+  };
+  const disableVideo = () => {
+    document.body.classList.remove("video-ready");
+  };
+
+  if (bgVideo.readyState >= 2) {
+    enableVideo();
+  } else {
+    bgVideo.addEventListener("canplay", enableVideo, { once: true });
+    bgVideo.addEventListener("error", disableVideo, { once: true });
+  }
+
+  const playPromise = bgVideo.play();
+  if (playPromise && typeof playPromise.catch === "function") {
+    playPromise.catch(() => {
+      disableVideo();
+    });
+  }
+}

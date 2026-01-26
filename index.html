@@ -16,7 +16,19 @@
     />
     <link rel="stylesheet" href="styles.css" />
   </head>
-  <body>
+  <body data-bg="video">
+    <video
+      class="bg-video"
+      autoplay
+      muted
+      loop
+      playsinline
+      preload="auto"
+      aria-hidden="true"
+      tabindex="-1"
+    >
+      <source src="4389426-uhd_3840_2024_25fps.mp4" type="video/mp4" />
+    </video>
     <div class="aurora" aria-hidden="true"></div>
     <div class="ambient-grid" aria-hidden="true"></div>
     <div class="noise" aria-hidden="true"></div>
@@ -49,8 +61,8 @@
           <span class="eyebrow">Agentic AI Portfolio</span>
           <h1>Parva Sheta</h1>
           <p class="tagline">
-            M.S. Computer Science (May 2027) building scalable AI systems,
-            multi-agent orchestration, and voice-first experiences.
+            M.S. Computer Science (May 2027) building scalable AI solutions,
+            conversational agents, and multi-agent systems. Seeking a Summer 2026 AI solutions engineering internship.
           </p>
           <div class="cta-row">
             <a
@@ -59,26 +71,96 @@
               target="_blank"
               rel="noopener"
             >
+              <span class="cta-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" role="img" focusable="false">
+                  <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z" />
+                  <path d="M8 11v5" />
+                  <path d="M8 8v.01" />
+                  <path d="M12 16v-5" />
+                  <path d="M16 16v-3a2 2 0 0 0-4 0" />
+                </svg>
+              </span>
               LinkedIn
             </a>
-            <a class="cta secondary" href="mailto:parvasheta@gmail.com">Email</a>
+            <a class="cta secondary" href="mailto:parvasheta@gmail.com">
+              <span class="cta-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" role="img" focusable="false">
+                  <path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
+                  <path d="m22 6-10 7L2 6" />
+                </svg>
+              </span>
+              Email
+            </a>
             <a
               class="cta ghost"
               href="https://github.com/Parva101"
               target="_blank"
               rel="noopener"
             >
+              <span class="cta-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" role="img" focusable="false">
+                  <path
+                    d="M9 19c-4.3 1.4-4.3-2.5-6-3m12 6v-3.5c0-1 .1-1.4-.5-2c2.5-.3 5-1.2 5-5.5a4.7 4.7 0 0 0-1.3-3.2a4.2 4.2 0 0 0-.1-3.2s-1-.3-3.3 1.3a11.4 11.4 0 0 0-6 0C6.6 4.3 5.6 4.6 5.6 4.6a4.2 4.2 0 0 0-.1 3.2A4.7 4.7 0 0 0 4.2 11c0 4.3 2.5 5.2 5 5.5c-.6.6-.6 1.2-.5 2V22"
+                  />
+                </svg>
+              </span>
               GitHub
             </a>
             <a class="cta ghost" href="resume.pdf" target="_blank" rel="noopener">
+              <span class="cta-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" role="img" focusable="false">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <path d="M14 2v6h6" />
+                  <path d="M16 13H8" />
+                  <path d="M16 17H8" />
+                  <path d="M10 9H8" />
+                </svg>
+              </span>
               View Resume
             </a>
           </div>
           <p id="call-status" class="call-status" role="status" aria-live="polite"></p>
           <div class="meta-row">
-            <span class="pill">Tempe, AZ</span>
-            <span class="pill">+1 (602) 740-6693</span>
-            <span class="pill">Summer 2026 Internship</span>
+            <div class="pill">
+              <span class="pill-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" role="img" focusable="false">
+                  <path
+                    d="M12 21s7-6.2 7-11.2A7 7 0 1 0 5 9.8C5 14.8 12 21 12 21Z"
+                  />
+                  <circle cx="12" cy="9.8" r="2.6" />
+                </svg>
+              </span>
+              <span class="pill-text">Tempe, AZ</span>
+            </div>
+            <div class="pill">
+              <span class="pill-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" role="img" focusable="false">
+                  <path
+                    d="M4.5 5.5c0 7.4 6.6 14 14 14l2.2-2.2a2 2 0 0 0 0-2.8l-3-3a2 2 0 0 0-2.8 0l-1.1 1.1a12.6 12.6 0 0 1-4.2-4.2l1.1-1.1a2 2 0 0 0 0-2.8l-3-3a2 2 0 0 0-2.8 0L4.5 5.5Z"
+                  />
+                </svg>
+              </span>
+              <span class="pill-text">+1 (602) 740-6693</span>
+            </div>
+            <div class="pill">
+              <span class="pill-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" role="img" focusable="false">
+                  <path d="M7 7h10a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" />
+                  <path d="M9 7V5.6A1.6 1.6 0 0 1 10.6 4h2.8A1.6 1.6 0 0 1 15 5.6V7" />
+                </svg>
+              </span>
+              <span class="pill-text">Summer 2026 Internship</span>
+            </div>
+            <div class="pill">
+              <span class="pill-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" role="img" focusable="false">
+                  <path d="M4 7h16a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z" />
+                  <path d="M8 20v-3m8 3v-3" />
+                  <path d="M7 7l2-3h6l2 3" />
+                </svg>
+              </span>
+              <span class="pill-text">On-site + Remote OK</span>
+            </div>
           </div>
         </div>
 
@@ -187,25 +269,19 @@
         <div class="section-head">
           <div class="section-head-row">
             <h2>Agent Console</h2>
-            <div class="console-status" aria-label="Current focus">
-              <div class="focus-row">
-                <span class="focus-stack">
-                  <span>Agentic AI</span>
-                  <span>Systems</span>
-                </span>
-                <span class="focus-sep" aria-hidden="true">&bull;</span>
-                <span>Conversational AI</span>
-                <span class="focus-sep" aria-hidden="true">&bull;</span>
-                <span>ML</span>
-                <span class="focus-sep" aria-hidden="true">&bull;</span>
-                <span>RAG</span>
-                <span class="focus-sep" aria-hidden="true">&bull;</span>
-                <span class="focus-stack">
-                  <span>Data</span>
-                  <span>Analysis</span>
-                </span>
-              </div>
+          <div class="console-status" aria-label="Current focus">
+            <div class="focus-row">
+              <span>Agentic AI Systems</span>
+              <span class="focus-sep" aria-hidden="true">&bull;</span>
+              <span>Conversational AI</span>
+              <span class="focus-sep" aria-hidden="true">&bull;</span>
+              <span>ML</span>
+              <span class="focus-sep" aria-hidden="true">&bull;</span>
+              <span>RAG</span>
+              <span class="focus-sep" aria-hidden="true">&bull;</span>
+              <span>Data Analysis</span>
             </div>
+          </div>
           </div>
         </div>
 
@@ -221,37 +297,33 @@
               <div class="panel-header">
                 <div>
                   <h3>Navigator Agent</h3>
-                  <p>Primary mission: ship scalable AI systems that feel human, fast, and reliable.</p>
-                </div>
-                <div class="panel-meta">
-                  <span class="tag">Multi-agent orchestration</span>
-                  <span class="tag">Voice AI</span>
-                  <span class="tag">RAG systems</span>
+                  <p>Primary mission: ship scalable AI solutions, conversational agents, and multi-agent systems.</p>
                 </div>
               </div>
               <div class="panel-grid">
                 <div class="panel-card">
-                  <h4>Mission Brief</h4>
+                  <h4>Summary</h4>
                   <p>
-                    I build agentic AI products that move beyond demos into production:
-                    multi-LLM routing, secure tools, and real-time voice experiences.
+                    M.S. Computer Science (May 2027) building scalable AI solutions, conversational agents, and
+                    multi-agent systems, with strong machine learning and data analysis experience. Proficient in Python,
+                    OOP, computer vision, and microservices, seeking a Summer 2026 AI solutions engineering internship.
                   </p>
-                  <p>Currently pursuing M.S. Computer Science (May 2027) while targeting a Summer 2026 internship.</p>
                 </div>
                 <div class="panel-card">
                   <h4>Focus Areas</h4>
                   <ul class="clean-list">
-                    <li>Conversation infrastructure for 50+ concurrent sessions</li>
-                    <li>Agent memory with fast retrieval and grounded responses</li>
-                    <li>Voice agents that hand off seamlessly to human teams</li>
+                    <li>Agentic AI, multi-agent systems, and conversational agents</li>
+                    <li>Machine learning pipelines, model evaluation, and data analysis</li>
+                    <li>Production AI systems: RAG, tool calling, and scalable orchestration</li>
                   </ul>
                 </div>
                 <div class="panel-card">
-                  <h4>System Signals</h4>
+                  <h4>Signal Snapshot</h4>
+                  <p class="muted">A quick readout of my latest status and availability.</p>
                   <ul class="signal-list">
-                    <li><span>Active region</span><strong>Tempe, AZ</strong></li>
-                    <li><span>Primary stack</span><strong>Python, LangGraph, FastAPI</strong></li>
-                    <li><span>Working mode</span><strong>Product builder + researcher</strong></li>
+                    <li><span>Recent role</span><strong>AI/ML Engineer @ Softqube (Dec 2024 - Jul 2025)</strong></li>
+                    <li><span>Education</span><strong>M.S. CS @ ASU (GPA 3.78)</strong></li>
+                    <li><span>Seeking</span><strong>Summer 2026 Internship</strong></li>
                   </ul>
                 </div>
               </div>
@@ -268,21 +340,21 @@
               <div class="panel-header">
                 <div>
                   <h3>Builder Agent</h3>
-                  <p>Primary mission: craft systems that feel alive and useful.</p>
+                  <p>Primary mission: build end-to-end AI products with voice-first UX and tool calling.</p>
                 </div>
                 <div class="panel-meta">
-                  <span class="tag">Voice-first UX</span>
-                  <span class="tag">Tool calling</span>
-                  <span class="tag">Prototypes to production</span>
+                  <span class="tag">Voice + audio</span>
+                  <span class="tag">LLM apps</span>
+                  <span class="tag">Data analysis</span>
                 </div>
               </div>
               <div class="panel-grid">
                 <div class="panel-card">
                   <h4>Realtime VoiceAI Image Editor</h4>
-                  <p>Real-time voice-controlled image editor that translates speech into tool calls for image operations.</p>
+                  <p>Real-time voice-controlled image editor that translates speech into LLM-driven tool calls.</p>
                   <ul class="clean-list">
                     <li>Gradio + FastRTC UI streams mic input and image</li>
-                    <li>STT to LangGraph ReAct agent to tool-based edits</li>
+                    <li>STT to LangGraph ReAct agent to tool-based edits and TTS reply</li>
                     <li>File manager versions outputs for rapid iteration</li>
                   </ul>
                   <a
@@ -296,7 +368,7 @@
                 </div>
                 <div class="panel-card">
                   <h4>Donna AI</h4>
-                  <p>Proactive personal assistant for meetings, schedule planning, and real-world tasks.</p>
+                  <p>Proactive AI assistant for meetings, schedule planning, and real-world tasks.</p>
                   <ul class="clean-list">
                     <li>Integrates Gmail, Calendar, Slack, Zoom workflows</li>
                     <li>Urgency scoring and proactive alerts</li>
@@ -305,6 +377,40 @@
                   <a
                     class="text-link"
                     href="https://github.com/Parva101/donna.ai"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    View project
+                  </a>
+                </div>
+                <div class="panel-card">
+                  <h4>Speaker Diarization + Identification</h4>
+                  <p>Audio pipeline for who-spoke-when labeling with speaker identification.</p>
+                  <ul class="clean-list">
+                    <li>Segments multi-speaker audio into speaker turns</li>
+                    <li>Embeddings + clustering for speaker identity matching</li>
+                    <li>Produces aligned timestamps for analytics-ready output</li>
+                  </ul>
+                  <a
+                    class="text-link"
+                    href="https://github.com/Parva101/speaker_diarization_identification"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    View project
+                  </a>
+                </div>
+                <div class="panel-card">
+                  <h4>PandasAI</h4>
+                  <p>Natural-language analytics over pandas dataframes.</p>
+                  <ul class="clean-list">
+                    <li>Prompts translate into pandas operations and summaries</li>
+                    <li>Exploratory analysis with structured outputs</li>
+                    <li>Designed for fast iteration on tabular datasets</li>
+                  </ul>
+                  <a
+                    class="text-link"
+                    href="https://github.com/Parva101/pandasAI"
                     target="_blank"
                     rel="noopener"
                   >
@@ -325,12 +431,12 @@
               <div class="panel-header">
                 <div>
                   <h3>Chronicle Agent</h3>
-                  <p>Primary mission: translate real-world problems into measurable outcomes.</p>
+                  <p>Primary mission: deliver production AI systems with measurable outcomes.</p>
                 </div>
                 <div class="panel-meta">
-                  <span class="tag">Production AI</span>
-                  <span class="tag">Voice + RAG</span>
-                  <span class="tag">Enterprise delivery</span>
+                  <span class="tag">Multi-LLM + RAG</span>
+                  <span class="tag">Voice infrastructure</span>
+                  <span class="tag">Data pipelines</span>
                 </div>
               </div>
               <div class="panel-grid">
@@ -338,27 +444,30 @@
                   <h4>AI/ML Engineer - Softqube Technologies</h4>
                   <p class="muted">Dec 2024 - Jul 2025 | Ahmedabad, India</p>
                   <ul class="clean-list">
-                    <li>Shipped the core logic for a multi-agent MIA platform supporting 50+ concurrent conversations.</li>
-                    <li>Built persistent memory with RAG ingestion across PDFs, DOCX, TXT, CSV and fast retrieval around 150ms.</li>
-                    <li>Integrated Twilio SIP and Zoom APIs for real-time calls, outbound campaigns, and faster agent handoffs.</li>
-                    <li>Implemented governance: call transcripts, audit logs, and PII redaction.</li>
+                    <li>Built the MIA platform for 50+ concurrent conversations using LiveKit + LangGraph.</li>
+                    <li>Multi-LLM function calling + tool routing across OpenAI, Claude, Gemini, Llama.</li>
+                    <li>RAG ingestion for PDFs, DOCX, TXT, CSVs into vector storage (~150ms retrieval).</li>
+                    <li>Voice stack with Twilio SIP + Zoom for inbound/outbound calls and meetings.</li>
+                    <li>Automation + safety: CRM workflows, summaries, LLM + SQL chatbot, transcripts, audit logs, PII redaction.</li>
                   </ul>
                 </div>
                 <div class="panel-card">
                   <h4>Advanced Analytics Intern - Optimal Strategix Group</h4>
                   <p class="muted">Sep 2023 - Dec 2023 | Bangalore, India</p>
                   <ul class="clean-list">
-                    <li>Built a structured dataset from e-commerce journeys using video OCR and computer vision.</li>
-                    <li>Designed an OpenCV + Pillow pipeline to preprocess images for Tesseract OCR.</li>
-                    <li>Normalized key entities (product names, reviews, price) for downstream analytics.</li>
+                    <li>Built structured datasets from e-commerce journeys using video OCR + computer vision.</li>
+                    <li>OpenCV + Pillow preprocessing for a faster Tesseract OCR pipeline.</li>
+                    <li>Normalized entities (products, reviews, prices) for analytics.</li>
                   </ul>
                 </div>
                 <div class="panel-card">
                   <h4>Outcomes</h4>
                   <ul class="signal-list">
-                    <li><span>LLM routing</span><strong>OpenAI, Anthropic, Gemini, Llama</strong></li>
-                    <li><span>Voice impact</span><strong>Twilio + Zoom voice agents</strong></li>
-                    <li><span>ML deployment</span><strong>88% occupancy prediction</strong></li>
+                    <li><span>System scale</span><strong>50+ concurrent conversations</strong></li>
+                    <li><span>Retrieval latency</span><strong>~150ms RAG retrieval</strong></li>
+                    <li><span>ML model</span><strong>~88% occupancy prediction</strong></li>
+                    <li><span>Voice stack</span><strong>Twilio SIP + Zoom meeting workflows shipped</strong></li>
+                    <li><span>Governance</span><strong>Transcripts, audit logs, and PII redaction</strong></li>
                   </ul>
                 </div>
               </div>
@@ -380,7 +489,7 @@
                 <div class="panel-meta">
                   <span class="tag">Python</span>
                   <span class="tag">LangGraph</span>
-                  <span class="tag">Computer Vision</span>
+                  <span class="tag">OpenCV</span>
                 </div>
               </div>
               <div class="panel-grid">
@@ -404,6 +513,8 @@
                     <span>Pandas</span>
                     <span>NumPy</span>
                     <span>LiveKit</span>
+                    <span>RAG</span>
+                    <span>OCR</span>
                     <span>FastAPI</span>
                     <span>Scikit-Learn</span>
                     <span>OpenCV</span>
@@ -418,6 +529,14 @@
                     <span>PyTesseract</span>
                     <span>Seaborn</span>
                   </div>
+                </div>
+                <div class="panel-card">
+                  <h4>Concepts and Skills</h4>
+                  <ul class="clean-list">
+                    <li>AI/ML concepts and neural networks</li>
+                    <li>Analytical skills and mathematical foundations</li>
+                    <li>ML frameworks and production data pipelines</li>
+                  </ul>
                 </div>
               </div>
             </section>
@@ -444,13 +563,13 @@
                 <div class="panel-card">
                   <h4>Arizona State University</h4>
                   <p class="muted">M.S. Computer Science | Aug 2025 - May 2027</p>
-                  <p>Focus on scalable AI systems, conversational AI, and multi-agent frameworks.</p>
+                  <p>Arizona State University, Tempe, AZ.</p>
                   <span class="badge">GPA 3.78</span>
                 </div>
                 <div class="panel-card">
                   <h4>Vellore Institute of Technology</h4>
                   <p class="muted">B.Tech Computer Science | Apr 2021 - May 2025</p>
-                  <p>Foundation in data analysis, OOP, computer vision, and microservices.</p>
+                  <p>Vellore Institute of Technology, Vellore, TN, India. Focus on data analysis and computer vision.</p>
                   <span class="badge">GPA 3.08</span>
                 </div>
               </div>
@@ -470,9 +589,9 @@
                   <p>Primary mission: open channels and route collaboration requests.</p>
                 </div>
                 <div class="panel-meta">
-                  <span class="tag">Open to internships</span>
-                  <span class="tag">Agentic AI systems</span>
-                  <span class="tag">Voice infrastructure</span>
+                  <span class="tag">LiveKit + LangGraph</span>
+                  <span class="tag">Multi-LLM routing</span>
+                  <span class="tag">RAG ~150ms</span>
                 </div>
               </div>
               <div class="panel-grid">
@@ -533,7 +652,7 @@
                   <ul class="signal-list">
                     <li><span>Internship</span><strong>Summer 2026</strong></li>
                     <li><span>Location</span><strong>Tempe, AZ (open to remote)</strong></li>
-                    <li><span>Focus</span><strong>Agentic AI, voice, RAG</strong></li>
+                    <li><span>Work mode</span><strong>On-site + Remote OK</strong></li>
                   </ul>
                 </div>
               </div>
@@ -547,13 +666,10 @@
           <strong>Parva Sheta</strong>
           <span>Agentic AI Portfolio</span>
         </div>
-        <div>
-          <span>Designed as an agent swarm experience.</span>
-          <span>Built with HTML, CSS, and JS.</span>
-        </div>
       </footer>
     </main>
 
+    <script src="https://unpkg.com/livekit-client/dist/livekit-client.min.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
