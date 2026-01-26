@@ -210,7 +210,9 @@ callButtons.forEach((button) => {
         throw new Error("Invalid response from call endpoint.");
       }
 
-      if (!window.LiveKit?.Room) {
+      const livekitClient =
+        window.LivekitClient || window.LiveKit || window.LiveKitClient || null;
+      if (!livekitClient?.Room) {
         throw new Error("LiveKit client not loaded.");
       }
 
@@ -219,7 +221,7 @@ callButtons.forEach((button) => {
         activeRoom = null;
       }
 
-      const room = new window.LiveKit.Room({
+      const room = new livekitClient.Room({
         adaptiveStream: true,
         dynacast: true,
       });
