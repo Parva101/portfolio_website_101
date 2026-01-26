@@ -40,10 +40,11 @@ module.exports = async (req, res) => {
       canPublish: true,
       canSubscribe: true,
     });
+    const jwt = await token.toJwt();
 
     res.status(200).json({
       url: lkUrl,
-      token: token.toJwt(),
+      token: jwt,
       room: roomName,
     });
   } catch (error) {
