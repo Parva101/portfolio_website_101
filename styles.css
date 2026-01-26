@@ -293,7 +293,7 @@ h1 {
   min-height: 20px;
   font-size: 0.9rem;
   color: var(--ink-soft);
-  margin: 6px 0 10px;
+  margin: 0;
 }
 
 .call-row {
@@ -301,6 +301,8 @@ h1 {
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
+  margin-top: 6px;
+  justify-content: center;
 }
 
 .end-call {
