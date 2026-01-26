@@ -14,9 +14,12 @@ let activeAgent =
 let handoffSwarmFrame = null;
 
 const callButtons = Array.from(document.querySelectorAll(".call-trigger"));
+const endCallButtons = Array.from(document.querySelectorAll(".end-call"));
 const bgVideo = document.querySelector(".bg-video");
 const coreNode = document.querySelector(".core-node");
 let activeRoom = null;
+let isConnecting = false;
+let callAbortController = null;
 const remoteAudioEls = new Map();
 
 const setCoreState = (state) => {
@@ -32,6 +35,36 @@ const cleanupRemoteAudio = () => {
     element.remove();
   });
   remoteAudioEls.clear();
+};
+
+const setCallUiState = (state) => {
+  const isLive = state === "live";
+  const isConnectingState = state === "connecting";
+  document.body.classList.toggle("call-live", isLive);
+  document.body.classList.toggle("call-connecting", isConnectingState);
+  if (!isLive && !isConnectingState) {
+    document.body.classList.remove("call-live", "call-connecting");
+  }
+  const enableEnd = isLive || isConnectingState;
+  endCallButtons.forEach((button) => {
+    button.disabled = !enableEnd;
+  });
+};
+
+const stopCall = (statusEl) => {
+  if (callAbortController) {
+    callAbortController.abort();
+    callAbortController = null;
+  }
+  if (activeRoom) {
+    activeRoom.disconnect();
+    activeRoom = null;
+  }
+  cleanupRemoteAudio();
+  isConnecting = false;
+  setCoreState("idle");
+  setCallUiState("idle");
+  setStatus(statusEl, "Call ended.");
 };
 
 const updateHandoffViewBox = () => {
@@ -200,6 +233,11 @@ callButtons.forEach((button) => {
       return;
     }
 
+    if (activeRoom || isConnecting) {
+      stopCall(statusEl);
+      return;
+    }
+
     const endpoint = button.dataset.endpoint || "/api/agentic-call";
     const payload = {
       source: "portfolio",
@@ -211,12 +249,16 @@ callButtons.forEach((button) => {
     button.classList.add("is-loading");
     setStatus(statusEl, "Connecting to the AI agent...");
     setCoreState("connecting");
+    setCallUiState("connecting");
+    isConnecting = true;
+    callAbortController = new AbortController();
 
     try {
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
+        signal: callAbortController.signal,
       });
 
       if (!response.ok) {
@@ -283,6 +325,7 @@ callButtons.forEach((button) => {
       room.on(livekitClient.RoomEvent.Disconnected, () => {
         cleanupRemoteAudio();
         setCoreState("idle");
+        setCallUiState("idle");
         setStatus(statusEl, "Call ended.");
       });
 
@@ -290,6 +333,9 @@ callButtons.forEach((button) => {
       await room.localParticipant.setMicrophoneEnabled(true);
       activeRoom = room;
       setCoreState("live");
+      setCallUiState("live");
+      isConnecting = false;
+      callAbortController = null;
 
       if (!gotRemoteAudio) {
         audioWaitTimer = window.setTimeout(() => {
@@ -298,9 +344,16 @@ callButtons.forEach((button) => {
       }
       setStatus(statusEl, "Connected. Mic is live.");
     } catch (error) {
-      setStatus(statusEl, "Unable to start call. Check the LiveKit API and try again.", true);
+      if (error.name === "AbortError") {
+        setStatus(statusEl, "Call cancelled.");
+      } else {
+        setStatus(statusEl, "Unable to start call. Check the LiveKit API and try again.", true);
+        console.error(error);
+      }
       setCoreState("idle");
-      console.error(error);
+      setCallUiState("idle");
+      isConnecting = false;
+      callAbortController = null;
     } finally {
       window.setTimeout(() => {
         button.disabled = false;
@@ -309,6 +362,16 @@ callButtons.forEach((button) => {
     }
   });
 });
+
+endCallButtons.forEach((button) => {
+  const statusId = button.dataset.status;
+  const statusEl = statusId ? document.getElementById(statusId) : null;
+  button.addEventListener("click", () => {
+    stopCall(statusEl);
+  });
+});
+
+setCallUiState("idle");
 
 updateHandoffViewBox();
 window.addEventListener("resize", () => {

@@ -296,6 +296,26 @@ h1 {
   margin: 6px 0 10px;
 }
 
+.call-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.end-call {
+  opacity: 0;
+  transform: translateY(-2px);
+  pointer-events: none;
+}
+
+body.call-connecting .end-call,
+body.call-live .end-call {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
 .meta-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1089,6 +1109,10 @@ h1 {
   .cta {
     width: 100%;
     text-align: center;
+  }
+
+  .call-row {
+    align-items: stretch;
   }
 
   .console {
