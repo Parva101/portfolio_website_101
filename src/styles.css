@@ -585,6 +585,12 @@ code {
 .runlog__lines .is-ended {
   color: var(--ink-2);
 }
+/* On a phone the scene needs the room: keep the latest five events. */
+@media (max-width: 600px) {
+  .runlog__lines li:nth-last-child(n + 6) {
+    display: none;
+  }
+}
 .runlog__t {
   color: var(--ink-2);
 }
@@ -1690,4 +1696,24 @@ main {
     animation: none !important;
     transition: none !important;
   }
+}
+
+/* Hover tip over the 3D trace. */
+.tip3d {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 12.5px/1.3 var(--mono);
+  white-space: pre;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.tip3d.is-on {
+  opacity: 1;
 }
