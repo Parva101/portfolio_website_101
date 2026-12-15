@@ -142,7 +142,7 @@ export type Project = {
   context: string;
 };
 
-// The sixteen white pieces on the board. Order matters: see board/position.ts.
+// The main projects, newest and largest first.
 export const projects: Project[] = [
   {
     id: "governance",
@@ -215,7 +215,7 @@ export const projects: Project[] = [
     name: "Fog-of-War chess agent",
     line: "A small neural network that plays chess when it can’t see most of the board.",
     body:
-      "Three networks and belief-sampled search guess where the hidden pieces are, then pick a move. Under a million parameters, built for a class tournament where the smallest strong models win. This board is a nod to it.",
+      "Three networks and belief-sampled search guess where the hidden pieces are, then pick a move. Under a million parameters, built for a class tournament where the smallest strong models win.",
     result: { value: "993,234", label: "parameters in the tournament entry" },
     tags: ["ML", "Games", "Research"],
     stack: ["PyTorch", "Search", "Self-play"],
@@ -323,7 +323,7 @@ export const projects: Project[] = [
   },
 ];
 
-// Smaller builds for the full index (no board piece).
+// Smaller builds.
 export const moreProjects: Project[] = [
   {
     id: "voice-image",
