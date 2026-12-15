@@ -1,14 +1,24 @@
-import { Component, lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
-import { career, coursework, education, moreProjects, profile, projects, type Project } from "./content";
-import { pieceName, pieces, squareName, type Piece } from "./board/position";
+import {
+  Component,
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+import { flushSync } from "react-dom";
+import { coursework, education, moreProjects, profile } from "./content";
+import { filmById, films, filmTitle, GENRES, type Film } from "./films";
+import { Poster } from "./components/Poster";
+import FilmDialog from "./components/FilmDialog";
+import Script from "./components/Script";
 import Call from "./components/Call";
+import { startProjector, type Projector } from "./sound";
 
-const Board = lazy(() => import("./board/Board"));
-
-const byId = new Map(projects.map((p) => [p.id, p]));
-const pieceFor = new Map(pieces.filter((p) => p.projectId).map((p) => [p.projectId!, p]));
-
-const where = (p: Piece) => `${pieceName[p.kind]} on ${squareName(p.file, p.rank)}`;
+const Theater = lazy(() => import("./theater/Theater"));
 
 function useReducedMotion() {
   const [reduced, set] = useState(
@@ -23,385 +33,490 @@ function useReducedMotion() {
   return reduced;
 }
 
-class Quiet extends Component<{ children: ReactNode }, { failed: boolean }> {
+class Quiet extends Component<{ children: ReactNode; onFail: () => void }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+  componentDidCatch() {
+    this.props.onFail();
   }
   render() {
     return this.state.failed ? null : this.props.children;
   }
 }
 
+type Opened = { id: string; origin: { x: number; y: number } | null } | null;
+
+const originOf = (e?: MouseEvent | null) => {
+  if (!e) return null;
+  if (e.clientX || e.clientY) return { x: e.clientX, y: e.clientY };
+  const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+};
+
 export default function App() {
   const reduced = useReducedMotion();
-  const [selected, setSelected] = useState<string | null>(null);
-  const [hovered, setHovered] = useState<Piece | null>(null);
+  const [opened, setOpened] = useState<Opened>(null);
+  const [onScreen, setOnScreen] = useState<Film | null>(null);
+  const [theater, setTheater] = useState<"loading" | "ready" | "failed">("loading");
+  const [sound, setSound] = useState(false);
+  const projector = useRef<Projector | null>(null);
+  const hero = useRef<HTMLElement>(null);
+  const progress = useRef(0);
+  const [cue, setCue] = useState(0);
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSelected(null);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+  const openFilm = useCallback((id: string, e?: MouseEvent | null) => {
+    e?.preventDefault();
+    setOpened({ id, origin: originOf(e) });
   }, []);
+  const closeFilm = useCallback(() => setOpened(null), []);
+
+  // Scroll drives the walk down the aisle toward the screen.
+  useEffect(() => {
+    const on = () => {
+      const el = hero.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const span = r.height - window.innerHeight;
+      const p = span > 40 ? Math.min(1, Math.max(0, -r.top / span)) : 0;
+      progress.current = p;
+      el.style.setProperty("--p", p.toFixed(3));
+    };
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    window.addEventListener("resize", on);
+    return () => {
+      window.removeEventListener("scroll", on);
+      window.removeEventListener("resize", on);
+    };
+  }, []);
+
+  // A cue mark flashes in the corner as each new reel (section) starts.
+  useEffect(() => {
+    if (reduced) return;
+    let first = true;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          if (first) first = false;
+          else setCue((c) => c + 1);
+        }
+      },
+      { rootMargin: "-48% 0px -50% 0px" },
+    );
+    document.querySelectorAll("[data-reel]").forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, [reduced]);
+
+  const setProjector = (on: boolean) => {
+    if (on && !projector.current) {
+      try {
+        projector.current = startProjector();
+      } catch {
+        return;
+      }
+    } else if (!on && projector.current) {
+      projector.current.stop();
+      projector.current = null;
+    }
+    setSound(on);
+  };
+  useEffect(() => () => projector.current?.stop(), []);
+  const onCallLive = useCallback((live: boolean) => {
+    if (live && projector.current) {
+      projector.current.stop();
+      projector.current = null;
+      setSound(false);
+    }
+  }, []);
+
+  const askAgent = () => {
+    setOpened(null);
+    setTimeout(() => document.getElementById("commentary")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" }), 400);
+  };
+
+  const film = opened ? filmById.get(opened.id) ?? null : null;
 
   return (
     <>
-      <a className="skip" href="#work">Skip to the work</a>
+      <a className="skip" href="#films">
+        Skip to the films
+      </a>
+      <div className="grain" aria-hidden="true" />
+      <span key={cue} className={cue ? "cue is-on" : "cue"} aria-hidden="true" />
+
       <header className="bar">
-        <a className="bar__name" href="#top">Parva Sheta</a>
+        <a className="bar__name" href="#top">
+          Parva Sheta
+        </a>
         <nav className="bar__nav" aria-label="Sections">
-          <a href="#career">Career</a>
-          <a href="#work">Work</a>
-          <a href="#study">Study</a>
-          <a href="#call">Call</a>
-          <a href={profile.resume} target="_blank" rel="noopener">Resume</a>
+          <a href="#films">Films</a>
+          <a href="#script">Script</a>
+          <a href="#school" className="bar__wide">
+            School
+          </a>
+          <a href="#commentary">Call</a>
+          <a href={profile.resume} target="_blank" rel="noopener" className="bar__wide">
+            Resume
+          </a>
         </nav>
+        <button
+          className="bar__sound"
+          type="button"
+          aria-pressed={sound}
+          onClick={() => setProjector(!sound)}
+          title="Play the sound of a film projector"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9h4l5-4v14l-5-4H4z" />
+            {sound ? <path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" /> : <path d="M16.5 9.5l5 5M21.5 9.5l-5 5" />}
+          </svg>
+          <span>Projector sound</span>
+        </button>
       </header>
 
       <main id="top">
-        <section className="hero" aria-labelledby="hero-title">
-          <div className="hero__board">
-            <Quiet>
-              <Suspense fallback={null}>
-                <Board
-                  selected={selected}
-                  onSelect={setSelected}
-                  onHover={setHovered}
-                  reducedMotion={reduced}
-                />
-              </Suspense>
-            </Quiet>
-          </div>
+        <section className={`hero${reduced ? " hero--still" : ""}`} ref={hero} aria-labelledby="hero-title">
+          <div className="hero__stage">
+            <div className={`hero__frame is-${theater}`}>
+              {theater !== "failed" && (
+                <Quiet onFail={() => setTheater("failed")}>
+                  <Suspense fallback={null}>
+                    <Theater
+                      progress={progress}
+                      reducedMotion={reduced}
+                      onFilm={setOnScreen}
+                      onOpen={(f) =>
+                        f ? openFilm(f.id) : document.getElementById("films")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" })
+                      }
+                      onReady={() => setTheater("ready")}
+                      onFail={() => setTheater("failed")}
+                    />
+                  </Suspense>
+                </Quiet>
+              )}
+              {theater === "failed" && (
+                <div className="hero__fallback" aria-hidden="true">
+                  <div className="fallback__screen">
+                    <span>Parva Sheta</span>
+                  </div>
+                </div>
+              )}
+            </div>
 
-          <div className="hero__copy">
-            <h1 id="hero-title" className="hero__name">
-              Parva
-              <br />
-              Sheta
-            </h1>
-            <p className="hero__lede">
-              I build AI agents that talk, listen and act. Then I build the systems that check whether
-              they should be trusted.
-            </p>
-            <p className="hero__meta">
-              Agentic AI engineer at MiiHealth and ASU’s Design School. M.S. in Computer Science at
-              Arizona State, graduating May 2027.
-            </p>
-            <div className="hero__actions">
-              <a className="btn btn--solid" href="#call">Call my voice agent</a>
-              <a className="btn" href="#work">See the work</a>
+            <div className="hero__matte">
+              <h1 id="hero-title" className="hero__credit">
+                Parva Sheta
+                <span>AI engineer in Tempe, Arizona</span>
+              </h1>
+              <div className="hero__center">
+                <p className="subtitle">
+                  <span>I build AI agents that talk, listen and act.</span>{" "}
+                  <span>Then I build the systems that check whether they should be trusted.</span>
+                </p>
+                <div className="hero__actions">
+                  <a className="btn btn--lamp" href="#commentary">
+                    Call my voice agent
+                  </a>
+                  <a className="btn btn--ghost" href="#films">
+                    See the films
+                  </a>
+                </div>
+              </div>
+              <p className="hero__now">
+                <span>On screen</span>
+                {onScreen ? (
+                  <button type="button" onClick={(e) => openFilm(onScreen.id, e)}>
+                    {filmTitle(onScreen)}
+                  </button>
+                ) : (
+                  <b>the title card</b>
+                )}
+              </p>
             </div>
           </div>
-
-          <HeroReadout hovered={hovered} selected={selected} />
-          {selected && <PieceDrawer id={selected} onClose={() => setSelected(null)} />}
         </section>
 
-        <Career />
-        <Work onLocate={(id) => setSelected(id)} />
-        <Study />
-        <CallSection />
+        <Filmography onOpen={openFilm} reduced={reduced} />
+
+        <section id="script" className="reel-section script-section" data-reel aria-labelledby="script-title">
+          <header className="section-head">
+            <h2 id="script-title">The script</h2>
+            <p>
+              My career so far, in three acts. The scenes are real. A few lines of dialogue are dramatized.
+            </p>
+          </header>
+          <Script onOpen={openFilm} />
+        </section>
+
+        <Shorts />
+        <FilmSchool onOpen={openFilm} />
+
+        <section id="commentary" className="reel-section commentary" data-reel aria-labelledby="commentary-title">
+          <div className="commentary__copy">
+            <h2 id="commentary-title">Director’s commentary</h2>
+            <p className="commentary__lede">
+              My voice agent knows my work and answers the way I would. Ask it about a project, how something was built,
+              or what I’m looking for next.
+            </p>
+            <p className="commentary__small">
+              It runs on LiveKit, listens with AssemblyAI, thinks with a model served by Groq and speaks with Cartesia.
+              If it’s asleep, <a href={`mailto:${profile.email}`}>email me</a> instead.
+            </p>
+          </div>
+          <Call onLive={onCallLive} />
+        </section>
       </main>
 
-      <Footer />
+      <Credits />
+
+      <FilmDialog
+        film={film}
+        origin={opened?.origin ?? null}
+        reducedMotion={reduced}
+        onClose={closeFilm}
+        onPick={(id) => setOpened({ id, origin: null })}
+        onAsk={askAgent}
+      />
     </>
   );
 }
 
-function HeroReadout({ hovered, selected }: { hovered: Piece | null; selected: string | null }) {
-  const touch = typeof window !== "undefined" && window.matchMedia("(hover: none)").matches;
-  let line = touch
-    ? "Each white piece is something I built. Tap one."
-    : "Each white piece is something I built. Hover, then click.";
-  if (hovered?.side === "w" && hovered.projectId) {
-    line = `${where(hovered)}: ${byId.get(hovered.projectId)!.name}`;
-  } else if (hovered?.side === "b") {
-    line = `${where(hovered)}: the other side of the board. Still in the fog.`;
-  } else if (selected) {
-    line = "Press Escape or click the board to close.";
-  }
-  return (
-    <p className="readout" aria-live="polite">
-      {line}
-    </p>
-  );
-}
+function Filmography({ onOpen, reduced }: { onOpen: (id: string, e?: MouseEvent) => void; reduced: boolean }) {
+  const [genre, setGenre] = useState("All");
+  const shown = genre === "All" ? films : films.filter((f) => f.genres.includes(genre));
+  const count = (g: string) => (g === "All" ? films.length : films.filter((f) => f.genres.includes(g)).length);
 
-function PieceDrawer({ id, onClose }: { id: string; onClose: () => void }) {
-  if (id === "__fog") {
-    return (
-      <aside className="drawer" aria-label="Next move">
-        <button className="drawer__close" onClick={onClose} aria-label="Close">×</button>
-        <p className="drawer__where">A black piece, briefly lit</p>
-        <h2 className="drawer__title">The next move is yours</h2>
-        <p className="drawer__line">
-          {profile.availability}. Agents, evaluation, voice, applied ML: if it has to work in front of
-          real people, I’m interested.
-        </p>
-        <a className="btn btn--solid" href={`mailto:${profile.email}`}>Email me</a>
-      </aside>
-    );
-  }
-  const p = byId.get(id);
-  if (!p) return null;
-  const piece = pieceFor.get(id)!;
-  return (
-    <aside className="drawer" aria-label={p.name}>
-      <button className="drawer__close" onClick={onClose} aria-label="Close">×</button>
-      <p className="drawer__where">{where(piece)}</p>
-      <h2 className="drawer__title">{p.name}</h2>
-      <p className="drawer__line">{p.line}</p>
-      {p.result && (
-        <p className="drawer__result">
-          <strong>{p.result.value}</strong> {p.result.label}
-        </p>
-      )}
-      <p className="drawer__context">{p.context}</p>
-      <a className="btn" href={`#project-${p.id}`} onClick={onClose}>Read the full entry</a>
-    </aside>
-  );
-}
-
-function Career() {
-  const latestFirst = useMemo(() => career.map((r, i) => ({ ...r, move: i + 1 })).reverse(), []);
-  const [open, setOpen] = useState<Set<number>>(() => new Set([career.length, career.length - 1]));
-  const toggle = (n: number) =>
-    setOpen((s) => {
-      const next = new Set(s);
-      next.has(n) ? next.delete(n) : next.add(n);
-      return next;
-    });
+  const pick = (g: string) => {
+    const go = () => setGenre(g);
+    const doc = document as Document & { startViewTransition?: (cb: () => void) => unknown };
+    if (doc.startViewTransition && !reduced) doc.startViewTransition(() => flushSync(go));
+    else go();
+  };
 
   return (
-    <section id="career" className="section career" aria-labelledby="career-title">
-      <div className="section__head">
-        <h2 id="career-title">Career, move by move</h2>
+    <section id="films" className="reel-section films" data-reel aria-labelledby="films-title">
+      <header className="section-head">
+        <h2 id="films-title">Filmography</h2>
         <p>
-          Six moves since 2023, numbered the way a game is scored. The latest is at the top.
+          Sixteen projects, each with its own poster. Open one for what it does, how it’s built and how it measured
+          up. Smaller builds are under Shorts.
         </p>
-      </div>
-      <ol className="moves" reversed>
-        {latestFirst.map((r) => {
-          const isOpen = open.has(r.move);
-          return (
-            <li key={r.move} className={`move${isOpen ? " move--open" : ""}`}>
-              <span className="move__n" aria-hidden="true">{r.move}.</span>
-              <div className="move__body">
-                <h3 className="move__title">
-                  {r.title}
-                  <span className="move__org">{r.org}</span>
-                </h3>
-                <p className="move__when">
-                  {r.dates}, {r.place}
-                </p>
-                <p className="move__summary">{r.summary}</p>
-                <button
-                  className="move__toggle"
-                  aria-expanded={isOpen}
-                  aria-controls={`move-${r.move}`}
-                  onClick={() => toggle(r.move)}
-                >
-                  {isOpen ? "Hide the details" : "Show the details"}
-                </button>
-                <div id={`move-${r.move}`} className="move__details" hidden={!isOpen}>
-                  <ul>
-                    {r.points.map((pt) => (
-                      <li key={pt}>{pt}</li>
-                    ))}
-                  </ul>
-                  <p className="stack">{r.stack.join(", ")}</p>
-                </div>
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
-  );
-}
-
-const FILTERS = ["All", "Agents", "Voice", "Evaluation", "Vision", "ML", "Systems", "Open source", "Hackathon"];
-
-function Work({ onLocate }: { onLocate: (id: string) => void }) {
-  const [filter, setFilter] = useState("All");
-  const match = (p: Project) => filter === "All" || p.tags.includes(filter);
-  const main = projects.filter(match);
-  const more = moreProjects.filter(match);
-
-  return (
-    <section id="work" className="section work" aria-labelledby="work-title">
-      <div className="section__head">
-        <h2 id="work-title">The work</h2>
-        <p>
-          Sixteen pieces on the board, plus the smaller builds around them. Filter by what you care
-          about.
-        </p>
-      </div>
-
-      <div className="filters" role="group" aria-label="Filter projects">
-        {FILTERS.map((f) => (
-          <button key={f} aria-pressed={filter === f} onClick={() => setFilter(f)}>
-            {f}
+      </header>
+      <div className="genres" role="group" aria-label="Filter by genre">
+        {GENRES.map((g) => (
+          <button key={g} type="button" aria-pressed={genre === g} onClick={() => pick(g)}>
+            {g} <small>{count(g)}</small>
           </button>
         ))}
       </div>
+      <ul className="wall">
+        {shown.map((f) => (
+          <li key={f.id} style={{ viewTransitionName: `poster-${f.id}` }}>
+            <button
+              type="button"
+              id={`film-${f.id}`}
+              className="wall__poster"
+              onClick={(e) => onOpen(f.id, e)}
+              aria-label={`${filmTitle(f)}: ${f.project.name}. ${f.tagline}`}
+            >
+              <Poster film={f} uid="wall" />
+            </button>
+            <p className="wall__caption">
+              <b>{f.project.name}</b>
+              <span>{f.project.context}</span>
+            </p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
-      <ul className="entries">
-        {main.map((p) => {
-          const piece = pieceFor.get(p.id)!;
-          return (
-            <li key={p.id} id={`project-${p.id}`} className="entry">
-              <div className="entry__main">
-                <h3 className="entry__name">{p.name}</h3>
-                <p className="entry__line">{p.line}</p>
-                <p className="entry__body">{p.body}</p>
-                <p className="entry__foot">
-                  <span>{p.context}</span>
-                  <span className="stack">{p.stack.join(", ")}</span>
-                </p>
-                <p className="entry__links">
-                  {p.link && (
-                    <a href={p.link} target="_blank" rel="noopener">
-                      {p.link.includes("github.com") ? "Code on GitHub" : "Visit the product"}
-                    </a>
-                  )}
-                  <a
-                    href="#top"
-                    onClick={() => {
-                      onLocate(p.id);
-                    }}
-                  >
-                    Find it on the board ({where(piece)})
-                  </a>
-                </p>
-              </div>
-              {p.result && (
-                <p className="entry__result">
-                  <strong>{p.result.value}</strong>
-                  <span>{p.result.label}</span>
-                </p>
+function Shorts() {
+  return (
+    <section id="shorts" className="reel-section shorts" data-reel aria-labelledby="shorts-title">
+      <header className="section-head">
+        <h2 id="shorts-title">Shorts</h2>
+        <p>Smaller builds, weekend experiments and team projects.</p>
+      </header>
+      <div className="strip" tabIndex={0} role="region" aria-label="Shorts. Scroll sideways for more.">
+        <ol className="strip__frames">
+          {moreProjects.map((p, i) => (
+            <li key={p.id} className="frame">
+              <span className="frame__no" aria-hidden="true">
+                {String(i + 1).padStart(2, "0")}A
+              </span>
+              <h3>{p.name}</h3>
+              <p className="frame__line">{p.line}</p>
+              <p className="frame__body">{p.body}</p>
+              <p className="frame__meta">{p.context}</p>
+              {p.link ? (
+                <a href={p.link} target="_blank" rel="noopener">
+                  View on GitHub
+                </a>
+              ) : (
+                <span className="frame__private">Private code</span>
               )}
             </li>
-          );
-        })}
-      </ul>
-      {main.length === 0 && <p className="empty">No board pieces under “{filter}”. Try another filter.</p>}
-
-      {more.length > 0 && (
-        <>
-          <h3 className="more__title">Smaller builds and experiments</h3>
-          <ul className="more">
-            {more.map((p) => (
-              <li key={p.id}>
-                <h4>
-                  {p.link ? (
-                    <a href={p.link} target="_blank" rel="noopener">{p.name}</a>
-                  ) : (
-                    p.name
-                  )}
-                </h4>
-                <p>{p.line}</p>
-                <p className="more__body">{p.body}</p>
-                <p className="more__ctx">{p.context}</p>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      <p className="work__note">
-        Client and company code is private, so those entries describe the work without links. Public
-        repositories are on <a href={profile.github} target="_blank" rel="noopener">GitHub</a>.
-      </p>
+          ))}
+        </ol>
+      </div>
     </section>
   );
 }
 
-function Study() {
+// Which course produced which film, by row in content.coursework.
+const COURSE_FILM: Record<number, string> = { 0: "sheetcopilot", 1: "adaptivetoken", 2: "fog", 3: "skychain", 8: "swincxr" };
+
+const HACKATHON_FILMS = ["donna", "accesscheck", "clarity"];
+
+function FilmSchool({ onOpen }: { onOpen: (id: string, e?: MouseEvent) => void }) {
   return (
-    <section id="study" className="section study" aria-labelledby="study-title">
-      <div className="section__head">
-        <h2 id="study-title">Study</h2>
-        <p>Where the research habits come from. Several projects above started as coursework.</p>
-      </div>
-      <div className="study__grid">
-        <ul className="schools">
-          {education.map((e) => (
-            <li key={e.school}>
+    <section id="school" className="reel-section school" data-reel aria-labelledby="school-title">
+      <header className="section-head">
+        <h2 id="school-title">Film school</h2>
+        <p>Where the method comes from. Several of the films started as coursework.</p>
+      </header>
+      <div className="tickets">
+        {education.map((e) => (
+          <article key={e.school} className="ticket">
+            <div className="ticket__main">
+              <p className="ticket__admit">Admit one</p>
               <h3>{e.school}</h3>
-              <p>{e.degree}</p>
-              <p className="muted">
+              <p className="ticket__degree">{e.degree}</p>
+              <p className="ticket__meta">
                 {e.dates}
-                {e.note && `, ${e.note}`}
+                {e.note ? `. ${e.note}` : ""}
               </p>
+            </div>
+            <div className="ticket__stub" aria-hidden="true">
+              <span>{e.dates.slice(-4)}</span>
+            </div>
+          </article>
+        ))}
+      </div>
+      <div className="school__grid">
+        <div>
+          <h3 className="school__h">Graduate courses at ASU</h3>
+          <table className="courses">
+            <thead>
+              <tr>
+                <th scope="col">Course</th>
+                <th scope="col">Title</th>
+                <th scope="col">What came of it</th>
+              </tr>
+            </thead>
+            <tbody>
+              {coursework.map((c, i) => {
+                const f = COURSE_FILM[i] ? filmById.get(COURSE_FILM[i]) : undefined;
+                return (
+                  <tr key={c.code + c.name}>
+                    <td>{c.code}</td>
+                    <td>{c.name}</td>
+                    <td>
+                      {f ? (
+                        <a href={`#film-${f.id}`} onClick={(e) => onOpen(f.id, e)}>
+                          {c.note}
+                        </a>
+                      ) : (
+                        c.note || <span className="muted">Coursework</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div className="festival">
+          <h3 className="school__h">Hackathons</h3>
+          <p>Third place with my team at an ASU DevLabs hackathon.</p>
+          <ul>
+            {HACKATHON_FILMS.map((id) => {
+              const f = filmById.get(id)!;
+              return (
+                <li key={id}>
+                  <a href={`#film-${id}`} onClick={(e) => onOpen(id, e)}>
+                    {filmTitle(f)}
+                  </a>
+                  <span>{f.project.context}</span>
+                </li>
+              );
+            })}
+            <li>
+              <span className="festival__plain">CoverageAtlas</span>
+              <span>Hackathon, 2026</span>
             </li>
-          ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const CREDITS: [string, string][] = [
+  ["Written and directed by", "Parva Sheta"],
+  ["Starring", "Python and SQL"],
+  ["In supporting roles", "Solidity and C#"],
+  ["Agents and voice", "LangGraph, LangChain, LiveKit, Twilio"],
+  ["Models", "OpenAI, Claude, Gemini, Llama, Azure OpenAI"],
+  ["Retrieval", "FAISS, Qdrant, BM25, rerankers"],
+  ["Vision and learning", "PyTorch, timm, SigLIP2, Whisper, scikit-learn, XGBoost"],
+  ["Backstage", "FastAPI, Celery, Redis, PostgreSQL, SQLite, Docker, vLLM, Slurm"],
+  ["Evaluation", "pytest, LangSmith, regression suites, synthetic patients"],
+  ["Clouds", "AWS, Azure AI Foundry, GCP"],
+  ["Filmed on location in", "Bangalore, Ahmedabad, Phoenix and Tempe"],
+  ["Schooled at", "Vellore Institute of Technology and Arizona State University"],
+  ["Commentary voiced by", "An AI agent on LiveKit, Groq, Cartesia and AssemblyAI"],
+  ["This site", "React, three.js and Vite, hosted on Vercel"],
+  ["Typefaces", "Anybody and Courier Prime"],
+  ["Music", "Whatever was on repeat"],
+  ["Special thanks", "Every reviewer who asked “but how do you know it works?”"],
+];
+
+function Credits() {
+  return (
+    <footer className="credits" data-reel>
+      <h2 className="sr-only">Credits</h2>
+      <dl className="roll">
+        {CREDITS.map(([role, names]) => (
+          <div key={role}>
+            <dt>{role}</dt>
+            <dd>{names}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="roll__note">No patients were harmed in the testing of clinical agents. They were all synthetic.</p>
+      <p className="roll__note">The people and events on this site are real. Any resemblance to a film is intentional.</p>
+
+      <div className="post">
+        <p className="post__hint">You stayed past the credits.</p>
+        <p className="post__title">Coming May 2027</p>
+        <p className="post__ask">{profile.availability}.</p>
+        <a className="post__mail" href={`mailto:${profile.email}`}>
+          {profile.email}
+        </a>
+        <ul className="post__links">
           <li>
-            <h3>Hackathons</h3>
-            <p>Third place with my team at an ASU DevLabs hackathon.</p>
-            <p className="muted">Also built AccessCheck, Donna, Clarity and CoverageAtlas at hackathons.</p>
+            <a href={profile.linkedin} target="_blank" rel="noopener">
+              LinkedIn
+            </a>
+          </li>
+          <li>
+            <a href={profile.github} target="_blank" rel="noopener">
+              GitHub
+            </a>
+          </li>
+          <li>
+            <a href={profile.resume} target="_blank" rel="noopener">
+              Resume (PDF)
+            </a>
           </li>
         </ul>
-        <table className="courses">
-          <caption>Graduate courses at ASU</caption>
-          <thead>
-            <tr>
-              <th scope="col">Course</th>
-              <th scope="col">Title</th>
-              <th scope="col">What came out of it</th>
-            </tr>
-          </thead>
-          <tbody>
-            {coursework.map((c) => (
-              <tr key={c.name}>
-                <td>{c.code}</td>
-                <td>{c.name}</td>
-                <td className="muted">{c.note}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <p className="post__fine">© 2026 Parva Sheta</p>
       </div>
-    </section>
-  );
-}
-
-function CallSection() {
-  return (
-    <section id="call" className="section callsec" aria-labelledby="call-title">
-      <div className="callsec__copy">
-        <h2 id="call-title">Talk to my voice agent</h2>
-        <p>
-          It’s an AI version of me, running on the same LiveKit stack I use at work. Ask it about a
-          project, how I’d approach your problem, or when I can start. It knows what’s on this page, and
-          it will tell you when it doesn’t know something rather than guess.
-        </p>
-        <p className="muted">
-          Prefer a human? I answer email at{" "}
-          <a href={`mailto:${profile.email}`}>{profile.email}</a>.
-        </p>
-      </div>
-      <Call />
-    </section>
-  );
-}
-
-function Footer() {
-  return (
-    <footer className="foot">
-      <div className="foot__main">
-        <p className="foot__ask">{profile.availability}.</p>
-        <a className="foot__mail" href={`mailto:${profile.email}`}>{profile.email}</a>
-        <p className="foot__links">
-          <a href={profile.linkedin} target="_blank" rel="noopener">LinkedIn</a>
-          <a href={profile.github} target="_blank" rel="noopener">GitHub</a>
-          <a href={profile.resume} target="_blank" rel="noopener">Resume (PDF)</a>
-        </p>
-      </div>
-      <p className="foot__aside">
-        Away from the keyboard: F1 on Sunday, football whenever it’s on, a chess board within reach, a
-        novel on the nightstand and a film list that never gets shorter. Built in Tempe with React and
-        three.js.
-      </p>
     </footer>
   );
 }
