@@ -1,26 +1,28 @@
-import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { career, education, moreProjects, profile } from "./content";
-import { BLOCKS, blockRect, dieImage } from "./die/layout";
-import { applications, characteristics, features, instructions, interrupts, notes, pinGroups, projectById, timingRows } from "./sheet";
-import BlockSheet, { MiniDie } from "./components/BlockSheet";
-import Schematic from "./components/Schematic";
-import Timing from "./components/Timing";
-import Pinout from "./components/Pinout";
-import Scope from "./components/Scope";
+import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { education, profile } from "./content.ts";
+import { HEADLINE, SERVICES, SERVICE_ORDER, SPANS, TAGS, filterSpans, spanById, timeAt, type Span } from "./trace.ts";
+import TopBar, { NAV } from "./components/TopBar.tsx";
+import Waterfall from "./components/Waterfall.tsx";
+import SpanDetail from "./components/SpanDetail.tsx";
+import Drawer from "./components/Drawer.tsx";
+import Scores from "./components/Scores.tsx";
+import Tools from "./components/Tools.tsx";
+import Events from "./components/Events.tsx";
+import Session from "./components/Session.tsx";
+import RunLog from "./components/RunLog.tsx";
 
-const Chip = lazy(() => import("./chip/Chip"));
+const Trace3D = lazy(() => import("./scene/Trace3D.tsx"));
 
-function useReducedMotion() {
-  const [reduced, set] = useState(
-    () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
+function useMedia(query: string) {
+  const [on, set] = useState(() => typeof window !== "undefined" && window.matchMedia(query).matches);
   useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const on = () => set(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  return reduced;
+    const mq = window.matchMedia(query);
+    const f = () => set(mq.matches);
+    f();
+    mq.addEventListener("change", f);
+    return () => mq.removeEventListener("change", f);
+  }, [query]);
+  return on;
 }
 
 class Quiet extends Component<{ children: ReactNode; onFail: () => void }, { failed: boolean }> {
@@ -36,93 +38,69 @@ class Quiet extends Component<{ children: ReactNode; onFail: () => void }, { fai
   }
 }
 
-const DIE_PROJECTS = BLOCKS.filter((b) => b.id !== "memory").map((b) => b.id);
-const ORDER = [...DIE_PROJECTS, ...moreProjects.map((p) => p.id)];
-const TAGS = ["All", "Agents", "Voice", "Evaluation", "Vision", "ML", "Healthcare", "Research", "Open source", "Hackathon"];
-
-const TOC = [
-  { id: "overview", n: "1–3", label: "Overview" },
-  { id: "blocks", n: "4", label: "Block descriptions" },
-  { id: "characteristics", n: "5", label: "Electrical characteristics" },
-  { id: "timing", n: "6", label: "Timing and history" },
-  { id: "pinout", n: "7", label: "Pin configuration" },
-  { id: "application", n: "8", label: "Typical application" },
-  { id: "education", n: "9", label: "Instruction set" },
-  { id: "ordering", n: "10", label: "Ordering information" },
-];
-
-const host = (url: string) => new URL(url).hostname.replace(/^www\./, "");
-
-const PART = [
-  { code: "PS-1", label: "Device", text: "Parva Sheta" },
-  { code: "AIE", label: "Function", text: "AI engineer for agents, voice and evaluation" },
-  { code: "AZ", label: "Location", text: "Tempe, Arizona" },
-  { code: "2705", label: "Available", text: "Full time from May 2027" },
-];
-
-function FlatDie({ onBlock }: { onBlock: (id: string) => void }) {
+function Section({ id, title, lede, children, className }: { id: string; title: string; lede: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <div className="flatdie">
-      <div className="flatdie__die" style={{ backgroundImage: `url(${dieImage()})` }}>
-        {BLOCKS.map((b) => {
-          const r = blockRect(b);
-          return (
-            <button
-              key={b.id}
-              type="button"
-              className="flatdie__block"
-              style={{ left: `${r.x0 * 100}%`, top: `${r.y0 * 100}%`, width: `${(r.x1 - r.x0) * 100}%`, height: `${(r.y1 - r.y0) * 100}%` }}
-              onClick={() => onBlock(b.id)}
-            >
-              <span>{b.short}</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function Section({ id, n, title, children, lede }: { id: string; n: string; title: string; lede?: ReactNode; children: ReactNode }) {
-  return (
-    <section id={id} className="sec" aria-labelledby={`${id}-h`}>
-      <h2 id={`${id}-h`} className="sec__h">
-        <span className="sec__n">{n}</span>
-        {title}
-      </h2>
-      {lede && <div className="sec__lede">{lede}</div>}
+    <section id={id} className={`sec${className ? ` ${className}` : ""}`} aria-labelledby={`${id}-h`}>
+      <header className="sec__head">
+        <h2 id={`${id}-h`}>{title}</h2>
+        <p className="sec__lede">{lede}</p>
+      </header>
       {children}
     </section>
   );
 }
 
+// Spans the hero labels, in priority order: what to keep when labels collide.
+const FEATURED = ["governance", "mia", "tds", "solara", "video-search", "swincxr", "skychain", "fog", "donna"];
+export const LABELLED: Span[] = [
+  ...SPANS.filter((s) => s.kind === "org" || s.kind === "education" || (s.kind === "role" && s.depth === 1)),
+  ...FEATURED.map((id) => SPANS.find((s) => s.project === id)!),
+  ...SPANS.filter((s) => s.kind === "group"),
+];
+
 export default function App() {
-  const reduced = useReducedMotion();
-  const [opened, setOpened] = useState<string | null>(null);
-  const [chip, setChip] = useState<"loading" | "ready" | "failed">("loading");
+  const reduced = useMedia("(prefers-reduced-motion: reduce)");
+  const wide = useMedia("(min-width: 1024px)");
+  const [selected, setSelected] = useState<string>("governance");
+  const [drawer, setDrawer] = useState<string | null>(null);
   const [tag, setTag] = useState("All");
-  const [hot, setHot] = useState<string | null>(null);
-  const [section, setSection] = useState("overview");
+  const [tool, setTool] = useState<string | null>(null);
+  const [scene, setScene] = useState<"loading" | "ready" | "failed">("loading");
+  const [section, setSection] = useState("top");
+  const [solid, setSolid] = useState(false);
+  const [t, setT] = useState(0);
   const hero = useRef<HTMLElement>(null);
   const progress = useRef(reduced ? 1 : 0);
-  const labels = useRef<(HTMLButtonElement | null)[]>([]);
+  const labels = useRef<(HTMLElement | null)[]>([]);
+  const toolChip = useRef<HTMLButtonElement>(null);
 
-  const openBlock = useCallback((id: string) => {
-    if (id === "memory") {
-      document.getElementById("education")?.scrollIntoView({ behavior: "smooth" });
-      return;
-    }
-    setOpened(id);
+  const openDrawer = useCallback((id: string) => {
+    setSelected(id);
+    setDrawer(id);
   }, []);
-  const close = useCallback(() => setOpened(null), []);
-  const toCall = useCallback(() => {
-    setOpened(null);
-    setTimeout(() => document.getElementById("application")?.scrollIntoView({ behavior: "smooth" }), 280);
-  }, []);
-  const toRole = (i: number) => document.getElementById(`role-${i}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const closeDrawer = useCallback(() => setDrawer(null), []);
+  // In the explorer, wide screens show details beside the list; narrow ones use the drawer.
+  const openFromList = useCallback((id: string) => (wide ? setSelected(id) : openDrawer(id)), [wide, openDrawer]);
 
-  // Scroll opens the package: progress through the tall hero drives the scene.
+  const pickTool = useCallback(
+    (name: string) => {
+      setTool(name);
+      setTag("All");
+      document.getElementById("spans")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+      setTimeout(() => toolChip.current?.focus({ preventScroll: true }), 50);
+    },
+    [reduced],
+  );
+
+  const visible = useMemo(() => filterSpans(SPANS, tag, tool), [tag, tool]);
+  const clear = () => {
+    setTag("All");
+    setTool(null);
+  };
+
+  // Scrolling through the tall hero plays the run back.
   useEffect(() => {
+    let last = -1;
     const on = () => {
       const el = hero.current;
       if (!el) return;
@@ -131,8 +109,13 @@ export default function App() {
       const p = reduced ? 1 : Math.min(1, Math.max(0, -r.top / span));
       progress.current = p;
       el.style.setProperty("--p", p.toFixed(4));
-      el.dataset.stage = p < 0.12 ? "intro" : p < 0.86 ? "dive" : "die";
-      document.documentElement.dataset.paper = r.bottom < 64 ? "1" : "0";
+      el.dataset.stage = p < 0.05 ? "intro" : p < 0.84 ? "play" : "end";
+      const month = Math.floor(timeAt(Math.min(1, p / 0.82)) * 4) / 4;
+      if (month !== last) {
+        last = month;
+        setT(month);
+      }
+      setSolid(r.bottom < 72);
     };
     on();
     window.addEventListener("scroll", on, { passive: true });
@@ -143,672 +126,299 @@ export default function App() {
     };
   }, [reduced]);
 
-  // Which datasheet section is being read, for the contents rail.
+  // Which section is being read, for the top bar.
   useEffect(() => {
     const io = new IntersectionObserver(
       (entries) => entries.forEach((e) => e.isIntersecting && setSection(e.target.id)),
-      { rootMargin: "-35% 0px -60% 0px" },
+      { rootMargin: "-40% 0px -55% 0px" },
     );
-    TOC.forEach((t) => {
-      const el = document.getElementById(t.id);
+    ["top", ...NAV.map((n) => n.id)].forEach((id) => {
+      const el = document.getElementById(id);
       if (el) io.observe(el);
     });
     return () => io.disconnect();
   }, []);
 
-  const matching = useMemo(
-    () => new Set(DIE_PROJECTS.filter((id) => tag === "All" || projectById(id)?.tags.includes(tag))),
-    [tag],
-  );
-
-  const ongoingRoles = career.filter((r) => /present/.test(r.dates));
+  const still = reduced || scene === "failed";
+  const root = spanById("root")!;
 
   return (
     <>
-      <a className="skip" href="#datasheet">
-        Skip to the datasheet
+      <a className="skip" href="#run">
+        Skip to the run
       </a>
-
-      <header className="bar">
-        <a className="bar__mark" href="#top" aria-label="Back to the top">
-          <span className="bar__chip" aria-hidden="true" />
-          PS-1
-          <span className="bar__name">Parva Sheta</span>
-        </a>
-        <nav className="bar__nav" aria-label="Sections">
-          <a href="#blocks">Projects</a>
-          <a href="#timing" className="wide">
-            Experience
-          </a>
-          <a href="#pinout" className="wide">
-            Skills
-          </a>
-          <a href="#application">Call</a>
-          <a href="#ordering">Contact</a>
-          <a href={profile.resume} className="bar__pdf">
-            Resume (PDF)
-          </a>
-        </nav>
-      </header>
+      <TopBar current={section} solid={solid} />
 
       <section
         id="top"
         ref={hero}
-        className={`hero${reduced || chip === "failed" ? " hero--still" : ""}${chip === "ready" ? " is-ready" : ""}`}
+        className={`hero${still ? " hero--still" : ""}${scene === "ready" ? " is-ready" : ""}`}
         aria-label="Introduction"
+        data-stage={reduced ? "end" : "intro"}
       >
         <div className="hero__stage">
+          <div className="hero__view">
+            {scene === "failed" ? (
+              <div className="hero__poster">
+                <Waterfall spans={SPANS} selected={null} onSelect={() => {}} onOpen={openDrawer} compact label="The whole run" />
+              </div>
+            ) : (
+              <>
+                <Quiet onFail={() => setScene("failed")}>
+                  <Suspense fallback={null}>
+                    <Trace3D
+                      progress={progress}
+                      labels={labels}
+                      labelled={LABELLED}
+                      onSpan={openDrawer}
+                      reducedMotion={reduced}
+                      onReady={() => setScene("ready")}
+                      onFail={() => setScene("failed")}
+                    />
+                  </Suspense>
+                </Quiet>
+                <div className="hero__labels">
+                  {LABELLED.map((s, i) => (
+                    <button
+                      key={s.id}
+                      ref={(el) => {
+                        labels.current[i] = el;
+                      }}
+                      type="button"
+                      className="tag3d"
+                      tabIndex={-1}
+                      aria-hidden="true"
+                      style={{ "--c": SERVICES[s.service].color, opacity: 0, pointerEvents: "none" } as CSSProperties}
+                      onClick={() => openDrawer(s.id)}
+                    >
+                      <span className="swatch" aria-hidden="true" />
+                      {s.name}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+
+            <div className="hero__end">
+              <p>The whole run, April 2021 to today. Select any span to open it.</p>
+              <ul className="legend" aria-label="Colour key">
+                {SERVICE_ORDER.map((k) => (
+                  <li key={k}>
+                    <span className="swatch" style={{ background: SERVICES[k].color }} aria-hidden="true" />
+                    {SERVICES[k].name}
+                  </li>
+                ))}
+                <li>
+                  <span className="live-dot" aria-hidden="true" />
+                  Running today
+                </li>
+                <li>
+                  <span className="swatch swatch--plan" aria-hidden="true" />
+                  Planned
+                </li>
+              </ul>
+            </div>
+
+          </div>
           <div className="hero__intro">
-            <p className="hero__part">PS-1</p>
+            <p className="prompt">
+              <span aria-hidden="true">› </span>Introduce Parva Sheta
+              <span className="caret" aria-hidden="true" />
+            </p>
             <h1>Parva Sheta</h1>
             <p className="hero__lede">
-              AI engineer in Tempe, Arizona. I build agents that talk, listen and act, and the evaluation systems that decide when
-              they’re ready to ship.
+              AI engineer in Tempe, Arizona. I build voice and chat agents, and the evaluation systems that decide when they’re
+              ready to ship.
             </p>
             <div className="hero__actions">
-              <a className="btn btn--gold" href="#application">
-                Talk to my voice agent
+              <a className="btn btn--ink" href="#spans">
+                See every project
               </a>
-              <a className="btn btn--line" href="#overview">
-                Read the datasheet
+              <a className="btn btn--line" href="#talk">
+                Talk to my agent
               </a>
             </div>
           </div>
-          <div className="hero__view">
-          {chip === "failed" ? (
-            <FlatDie onBlock={openBlock} />
-          ) : (
-            <>
-              <Quiet onFail={() => setChip("failed")}>
-                <Suspense fallback={null}>
-                  <Chip
-                    progress={progress}
-                    reducedMotion={reduced}
-                    labels={labels}
-                    onBlock={openBlock}
-                    onReady={() => setChip("ready")}
-                    onFail={() => setChip("failed")}
-                  />
-                </Suspense>
-              </Quiet>
-              <div className="hero__labels">
-                {BLOCKS.map((b, i) => (
-                  <button
-                    key={b.id}
-                    ref={(el) => {
-                      labels.current[i] = el;
-                    }}
-                    type="button"
-                    className="die-label"
-                    tabIndex={-1}
-                    aria-hidden="true"
-                    style={{ opacity: 0, pointerEvents: "none" }}
-                    onClick={() => openBlock(b.id)}
-                  >
-                    {b.short}
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
-            <p className="hero__end">Each block on this die is a project. Select one to read about it.</p>
-          </div>
+
+          {!still && <RunLog t={t} />}
+
           <p className="hero__cue" aria-hidden="true">
-            Scroll to open the package
+            Scroll to replay my career as an agent run
           </p>
         </div>
       </section>
 
-      <div className="paper" id="datasheet">
-        <div className="page-head" aria-hidden="true">
-          <span>PS-1</span>
-          <span>Applied AI engineer</span>
-          <span>Datasheet, revision C, December 2026</span>
-        </div>
-
-        <div className="layout">
-          <nav className="toc" aria-label="Datasheet contents">
-            <p className="toc__h">Contents</p>
-            <ol>
-              {TOC.map((t) => (
-                <li key={t.id}>
-                  <a href={`#${t.id}`} aria-current={section === t.id ? "true" : undefined}>
-                    <span>{t.n}</span>
-                    {t.label}
+      <main id="main">
+        <Section id="run" title="Run" lede="This page is one agent run: a prompt, the trace it produced, and its answer.">
+          <div className="run">
+            <div className="run__io">
+              <div className="io">
+                <h3 className="io__h">Input</h3>
+                <p className="io__input">Introduce Parva Sheta.</p>
+              </div>
+              <div className="io io--out">
+                <h3 className="io__h">Output</h3>
+                <p className="io__output">
+                  Parva Sheta is an AI engineer in Tempe, Arizona, finishing an M.S. in Computer Science at Arizona State University
+                  in May 2027. The work is voice and chat agents that take real actions, like booking appointments, placing phone
+                  calls and joining meetings, and the evaluation systems that decide whether an agent is safe to ship.
+                </p>
+                <p className="io__output io__output--2">
+                  Right now that means red-teaming a clinical voice agent at MiiHealth with synthetic patients and an 8,000-prompt
+                  adversarial campaign, and building the operations platform staff use at ASU’s Design School. Open to full-time AI
+                  engineering roles from May 2027.
+                </p>
+              </div>
+            </div>
+            <dl className="run__meta">
+              <div>
+                <dt>Status</dt>
+                <dd>
+                  <span className="live-dot" aria-hidden="true" /> Running since {root.when.replace(" – now", "")}
+                </dd>
+              </div>
+              <div>
+                <dt>Location</dt>
+                <dd>{profile.location}</dd>
+              </div>
+              <div>
+                <dt>Available</dt>
+                <dd>Full time from May 2027</dd>
+              </div>
+              <div>
+                <dt>Education</dt>
+                <dd>
+                  {education.map((e) => (
+                    <span key={e.school} className="run__edu">
+                      {e.degree}, {e.school}
+                      {e.note && <span className="comment"> {e.note}</span>}
+                    </span>
+                  ))}
+                </dd>
+              </div>
+              <div>
+                <dt>Links</dt>
+                <dd className="run__links">
+                  <a href={`mailto:${profile.email}`}>{profile.email}</a>
+                  <a href={profile.github} target="_blank" rel="noreferrer">
+                    GitHub
                   </a>
-                </li>
-              ))}
-            </ol>
-          </nav>
-
-          <main className="doc" id="main">
-            {/* ---- Page 1 -------------------------------------------------------- */}
-            <section id="overview" className="sec sec--first" aria-labelledby="overview-h">
-              <div className="title-block">
-                <p className="title-block__part">PS-1</p>
-                <h2 id="overview-h" className="title-block__title">
-                  Applied AI engineer for voice agents, agent runtimes and evaluation
-                </h2>
-                <p className="status">
-                  <span className="status__dot" aria-hidden="true" />
-                  In production at {ongoingRoles.map((r) => (r.org.startsWith("Arizona") ? "ASU" : r.org)).join(" and ")}. Available
-                  full time from May 2027.
-                </p>
+                  <a href={profile.linkedin} target="_blank" rel="noreferrer">
+                    LinkedIn
+                  </a>
+                  <a href={profile.resume}>Resume (PDF)</a>
+                </dd>
               </div>
+            </dl>
+          </div>
+          <ul className="scores" aria-label="Feedback scores">
+            {HEADLINE.map((h) => (
+              <li key={h.key}>
+                <button type="button" className="score" onClick={() => openDrawer(h.span)}>
+                  <code>{h.key}</code>
+                  <strong>{h.value}</strong>
+                  <span>{h.label}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Section>
 
-              <div className="p1">
-                <div className="p1__col">
-                  <h3 className="sub">
-                    <span className="sec__n">1</span>Features
-                  </h3>
-                  <ul className="bullets">
-                    {features.map((f) => (
-                      <li key={f}>{f}</li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="p1__col">
-                  <h3 className="sub">
-                    <span className="sec__n">2</span>Applications
-                  </h3>
-                  <ul className="bullets">
-                    {applications.map((f) => (
-                      <li key={f}>{f}</li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-
-              <div className="p1 p1--desc">
-                <div className="p1__col">
-                  <h3 className="sub">
-                    <span className="sec__n">3</span>Description
-                  </h3>
-                  <p>
-                    The PS-1 is an applied AI engineer for teams putting agents in front of real people. It pairs a voice and agent
-                    front end with an evaluation engine, so the same part that builds an agent can show when it’s ready to ship.
-                  </p>
-                  <p>
-                    Current work covers a clinical voice agent at MiiHealth and the operations platform ASU’s Design School runs its
-                    meetings on. Earlier parts shipped agent products to clients in four countries.
-                  </p>
-                  <table className="t t--device">
-                    <caption>Device information</caption>
-                    <tbody>
-                      <tr>
-                        <th scope="row">Part number</th>
-                        <td>PS-1 (Parva Sheta)</td>
-                      </tr>
-                      <tr>
-                        <th scope="row">Function</th>
-                        <td>AI engineer: agents, voice and evaluation</td>
-                      </tr>
-                      <tr>
-                        <th scope="row">Location</th>
-                        <td>{profile.location}</td>
-                      </tr>
-                      <tr>
-                        <th scope="row">Education</th>
-                        <td>
-                          {education[0].degree}, {education[0].school}, {education[0].note}
-                        </td>
-                      </tr>
-                      <tr>
-                        <th scope="row">Availability</th>
-                        <td>{profile.availability}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
-                <div className="p1__col">
-                  <Schematic />
-                </div>
-              </div>
-            </section>
-
-            {/* ---- Projects ------------------------------------------------------ */}
-            <Section
-              id="blocks"
-              n="4"
-              title="Block descriptions"
-              lede={
-                <p>
-                  Every functional block on the PS-1 die is a project. Big blocks are big pieces of work. Pick a block on the die or a
-                  row in the table to open its full description.
-                </p>
-              }
-            >
-              <div className="filters" role="group" aria-label="Filter blocks by function">
-                {TAGS.map((t) => (
-                  <button key={t} type="button" aria-pressed={tag === t} onClick={() => setTag(t)}>
-                    {t}
+        <Section
+          id="spans"
+          title="Spans"
+          lede="Every role, degree and project as one trace, in the order they started. Select a span to read what went in and what came out."
+        >
+          <div className="filters" role="group" aria-label="Filter spans by tag">
+            {TAGS.map((tg) => (
+              <button key={tg} type="button" className="chip" aria-pressed={tag === tg} onClick={() => setTag(tg)}>
+                {tg}
+              </button>
+            ))}
+            {tool && (
+              <button ref={toolChip} type="button" className="chip chip--tool" onClick={() => setTool(null)}>
+                Uses {tool}
+                <span className="chip__x" aria-hidden="true">
+                  ×
+                </span>
+                <span className="sr-only">, remove this filter</span>
+              </button>
+            )}
+          </div>
+          <div className="explorer">
+            <div className="explorer__list">
+              {visible.length ? (
+                <Waterfall spans={visible} selected={selected} onSelect={setSelected} onOpen={openFromList} />
+              ) : (
+                <div className="empty">
+                  <p>No spans match these filters.</p>
+                  <button type="button" className="btn btn--line" onClick={clear}>
+                    Clear filters
                   </button>
-                ))}
-              </div>
-              <div className="blocks">
-                <figure className="diemap">
-                  <div className="diemap__die" style={{ backgroundImage: `url(${dieImage()})` }}>
-                    {BLOCKS.map((b) => {
-                      const r = blockRect(b);
-                      const on = b.id === "memory" ? tag === "All" : matching.has(b.id);
-                      return (
-                        <button
-                          key={b.id}
-                          type="button"
-                          className={`diemap__block${on ? " is-on" : ""}${hot === b.id ? " is-hot" : ""}`}
-                          style={{
-                            left: `${r.x0 * 100}%`,
-                            top: `${r.y0 * 100}%`,
-                            width: `${(r.x1 - r.x0) * 100}%`,
-                            height: `${(r.y1 - r.y0) * 100}%`,
-                          }}
-                          aria-label={b.id === "memory" ? "Memory: education" : projectById(b.id)?.name}
-                          onMouseEnter={() => setHot(b.id)}
-                          onMouseLeave={() => setHot(null)}
-                          onFocus={() => setHot(b.id)}
-                          onBlur={() => setHot(null)}
-                          onClick={() => openBlock(b.id)}
-                        />
-                      );
-                    })}
-                  </div>
-                  <figcaption>Figure 2. Die map. Blocks that match the filter are outlined.</figcaption>
-                </figure>
-
-                <div className="t-wrap">
-                  <table className="t t--blocks">
-                    <thead>
-                      <tr>
-                        <th scope="col">Block</th>
-                        <th scope="col">Function</th>
-                        <th scope="col">Measured</th>
-                        <th scope="col">Source</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {DIE_PROJECTS.filter((id) => matching.has(id)).map((id) => {
-                        const p = projectById(id)!;
-                        return (
-                          <tr
-                            key={id}
-                            className={hot === id ? "is-hot" : undefined}
-                            onMouseEnter={() => setHot(id)}
-                            onMouseLeave={() => setHot(null)}
-                          >
-                            <th scope="row">
-                              <button type="button" className="rowlink" onClick={() => openBlock(id)}>
-                                <MiniDie id={id} size="s" />
-                                <span>
-                                  {p.name}
-                                  <small>{p.context}</small>
-                                </span>
-                              </button>
-                            </th>
-                            <td>{p.line}</td>
-                            <td className="num">
-                              {p.result ? (
-                                <>
-                                  <b>{p.result.value}</b>
-                                  <small>{p.result.label}</small>
-                                </>
-                              ) : (
-                                <span className="dim">Shipped</span>
-                              )}
-                            </td>
-                            <td>
-                              {p.link ? (
-                                <a href={p.link} target="_blank" rel="noreferrer">
-                                  {host(p.link) === "github.com" ? "GitHub" : host(p.link)}
-                                </a>
-                              ) : (
-                                <span className="dim">Private</span>
-                              )}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
                 </div>
-              </div>
+              )}
+            </div>
+            {wide && (
+              <aside className="explorer__detail" aria-label="Selected span">
+                <SpanDetail id={selected} onOpen={setSelected} />
+              </aside>
+            )}
+          </div>
+        </Section>
 
-              <h3 className="sub sub--minor">
-                <span className="sec__n">4.1</span>Blocks not on the die
-              </h3>
-              <p className="sec__note">Smaller builds, client work and coursework that didn’t get silicon of their own.</p>
-              <ul className="more">
-                {moreProjects.map((p) => (
-                  <li key={p.id}>
-                    <button type="button" className="rowlink rowlink--plain" onClick={() => openBlock(p.id)}>
-                      <span className="more__name">{p.name}</span>
-                      <span className="more__line">{p.line}</span>
-                      <span className="more__ctx">{p.context}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </Section>
+        <Section id="scores" title="Scores" lede="The numbers behind the work, each tied to the span that produced it.">
+          <Scores onOpen={openDrawer} />
+        </Section>
 
-            {/* ---- Results ------------------------------------------------------- */}
-            <Section
-              id="characteristics"
-              n="5"
-              title="Electrical characteristics"
-              lede={<p>Results from real projects, under the conditions listed. Blank cells were not measured.</p>}
-            >
-              <div className="t-wrap">
-                <table className="t t--ec">
-                  <thead>
-                    <tr>
-                      <th scope="col">Parameter</th>
-                      <th scope="col">Test conditions</th>
-                      <th scope="col" className="num">
-                        Min
-                      </th>
-                      <th scope="col" className="num">
-                        Typ
-                      </th>
-                      <th scope="col" className="num">
-                        Max
-                      </th>
-                      <th scope="col">Unit</th>
-                    </tr>
-                  </thead>
-                  {characteristics.map((g) => (
-                    <tbody key={g.group}>
-                      <tr className="t__group">
-                        <th scope="rowgroup" colSpan={6}>
-                          {g.group}
-                        </th>
-                      </tr>
-                      {g.rows.map((r) => (
-                        <tr key={r.param + r.cond}>
-                          <th scope="row">
-                            {r.param}
-                            {r.note && <sup>({r.note})</sup>}
-                          </th>
-                          <td>
-                            {r.project ? (
-                              <button type="button" className="link" onClick={() => openBlock(r.project!)}>
-                                {r.cond}
-                              </button>
-                            ) : (
-                              r.cond
-                            )}
-                          </td>
-                          <td className="num">{r.min ?? ""}</td>
-                          <td className="num">{r.typ ?? ""}</td>
-                          <td className="num">{r.max ?? ""}</td>
-                          <td>{r.unit}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  ))}
-                </table>
-              </div>
-              <ol className="notes">
-                {notes.map((n, i) => (
-                  <li key={i}>
-                    <span>({i + 1})</span>
-                    {n}
-                  </li>
-                ))}
-              </ol>
-            </Section>
+        <Section id="tools" title="Tools" lede="What I build with, and how many spans used each one. Select a tool to see that work.">
+          <Tools onPick={pickTool} />
+        </Section>
 
-            {/* ---- Career -------------------------------------------------------- */}
-            <Section
-              id="timing"
-              n="6"
-              title="Timing diagram"
-              lede={
-                <p>
-                  Work and study since 2021, one line per role. Drag the cursor, or focus the diagram and use the arrow keys, to see
-                  what was running in any month.
-                </p>
-              }
-            >
-              <figure className="fig">
-                <Timing onRole={toRole} />
-                <figcaption>Figure 4. Timing diagram, January 2021 to December 2027. Dashed lines are scheduled.</figcaption>
-              </figure>
+        <Section
+          id="talk"
+          title="Talk to my agent"
+          lede="A voice twin that answers questions about my work. Every turn of the conversation is traced here as it happens."
+        >
+          <Session />
+        </Section>
 
-              <h3 className="sub sub--minor">
-                <span className="sec__n">6.1</span>Detailed description
-              </h3>
-              <div className="roles">
-                {timingRows.map((r) => (
-                  <article key={r.i} id={`role-${r.i}`} className="role">
-                    <header className="role__head">
-                      <p className="role__dates">{r.dates}</p>
-                      <p className="role__place">{r.place}</p>
-                    </header>
-                    <div className="role__body">
-                      <h4>
-                        {r.title}
-                        <span>{r.org}</span>
-                      </h4>
-                      <p className="role__summary">{r.summary}</p>
-                      <ul className="bullets">
-                        {r.points.map((pt) => (
-                          <li key={pt}>{pt}</li>
-                        ))}
-                      </ul>
-                      <p className="role__stack">{r.stack.join(", ")}</p>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </Section>
+        <Section id="events" title="Events" lede="Degrees, courses and hackathons, newest first.">
+          <Events onOpen={openDrawer} />
+        </Section>
 
-            {/* ---- Skills -------------------------------------------------------- */}
-            <Section
-              id="pinout"
-              n="7"
-              title="Pin configuration and functions"
-              lede={<p>Sixty-four pins, one per tool I’ve shipped with. Pins are grouped by side.</p>}
-            >
-              <Pinout />
-              <div className="t-wrap">
-                <table className="t t--pins">
-                  <caption>Pin functions</caption>
-                  <thead>
-                    <tr>
-                      {pinGroups.map((g, gi) => (
-                        <th key={g.name} scope="col">
-                          {g.name}
-                          <small>
-                            Pins {gi * 16 + 1}–{gi * 16 + 16}
-                          </small>
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {Array.from({ length: 16 }, (_, k) => (
-                      <tr key={k}>
-                        {pinGroups.map((g, gi) => (
-                          <td key={g.name}>
-                            <span className="pin-n">{gi * 16 + k + 1}</span>
-                            {g.pins[k]}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Section>
+        <Section id="contact" className="sec--contact" title="Continue the run" lede={`${profile.availability}. Email reaches me fastest.`}>
+          <a className="contact__mail" href={`mailto:${profile.email}`}>
+            {profile.email}
+          </a>
+          <ul className="contact__rows">
+            <li>
+              <a href={profile.linkedin} target="_blank" rel="noreferrer">
+                <span>LinkedIn</span>
+                <span className="comment">linkedin.com/in/parvasheta</span>
+              </a>
+            </li>
+            <li>
+              <a href={profile.github} target="_blank" rel="noreferrer">
+                <span>GitHub</span>
+                <span className="comment">github.com/Parva101</span>
+              </a>
+            </li>
+            <li>
+              <a href={profile.resume}>
+                <span>Resume</span>
+                <span className="comment">PDF</span>
+              </a>
+            </li>
+          </ul>
+        </Section>
+      </main>
 
-            {/* ---- Voice agent ---------------------------------------------------- */}
-            <Section id="application" n="8" title="Typical application">
-              <div className="app">
-                <div className="app__text">
-                  <h3 className="app__h">Talk to the PS-1</h3>
-                  <p>
-                    The voice agent here is my digital twin. It knows my projects and roles and answers the way I would, on the
-                    same LiveKit stack as the agents above.
-                  </p>
-                  <p>
-                    Start a call and watch both sides of it: channel 1 is your microphone, channel 2 is the agent. Your browser
-                    joins a private room with the agent, and nothing is recorded on this site.
-                  </p>
-                  <p className="sec__note">
-                    If the agent doesn’t pick up, email <a href={`mailto:${profile.email}`}>{profile.email}</a>. That works every
-                    time.
-                  </p>
-                </div>
-                <figure className="app__scope">
-                  <Scope reducedMotion={reduced} />
-                  <figcaption>Figure 5. Live call, both channels.</figcaption>
-                </figure>
-              </div>
-            </Section>
+      <footer className="foot">
+        <p>Every date on this page comes from a resume, a semester folder or a git history. Built with React, three.js and LiveKit.</p>
+        <p>© 2026 Parva Sheta</p>
+      </footer>
 
-            {/* ---- Education ------------------------------------------------------ */}
-            <Section
-              id="education"
-              n="9"
-              title="Instruction set"
-              lede={
-                <p>
-                  Memory: {education[0].degree} at {education[0].school} ({education[0].dates}, {education[0].note}), and{" "}
-                  {education[1].degree} at {education[1].school} ({education[1].dates}). Below are the graduate courses and what
-                  each one produced.
-                </p>
-              }
-            >
-              <div className="t-wrap">
-                <table className="t t--isa">
-                  <thead>
-                    <tr>
-                      <th scope="col">Mnemonic</th>
-                      <th scope="col">Course</th>
-                      <th scope="col">Result</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {instructions.map((c) => (
-                      <tr key={c.op}>
-                        <th scope="row" className="op">
-                          {c.op}
-                        </th>
-                        <td>
-                          {c.name}
-                          <small>{c.code}</small>
-                        </td>
-                        <td>
-                          {c.project ? (
-                            <button type="button" className="link" onClick={() => openBlock(c.project!)}>
-                              {c.note || projectById(c.project)?.name}
-                            </button>
-                          ) : (
-                            c.note || <span className="dim">Coursework</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <h3 className="sub sub--minor">
-                <span className="sec__n">9.1</span>Interrupts
-              </h3>
-              <p className="sec__note">Hackathons: short, loud and handled the same weekend.</p>
-              <div className="t-wrap">
-                <table className="t t--irq">
-                  <thead>
-                    <tr>
-                      <th scope="col">Line</th>
-                      <th scope="col">Source</th>
-                      <th scope="col">Handler</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {interrupts.map((q) => (
-                      <tr key={q.irq}>
-                        <th scope="row" className="op">
-                          {q.irq}
-                        </th>
-                        <td>{q.source}</td>
-                        <td>
-                          {q.project ? (
-                            <button type="button" className="link" onClick={() => openBlock(q.project!)}>
-                              {q.handler}
-                            </button>
-                          ) : (
-                            q.handler
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </Section>
-
-            {/* ---- Contact -------------------------------------------------------- */}
-            <Section
-              id="ordering"
-              n="10"
-              title="Ordering information"
-              lede={<p>Read the part number left to right. To get in touch, use any row below; email reaches me fastest.</p>}
-            >
-              <figure className="pn">
-                <dl className="pn__row">
-                  {PART.map((s) => (
-                    <div key={s.code} className="pn__seg">
-                      <dt>{s.code}</dt>
-                      <dd>
-                        <b>{s.label}</b>
-                        {s.text}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-                <figcaption>Figure 6. Part number, decoded.</figcaption>
-              </figure>
-
-              <div className="order">
-                <a className="order__row" href={`mailto:${profile.email}`}>
-                  <span>Email</span>
-                  <b>{profile.email}</b>
-                </a>
-                <a className="order__row" href={profile.linkedin} target="_blank" rel="noreferrer">
-                  <span>LinkedIn</span>
-                  <b>linkedin.com/in/parvasheta</b>
-                </a>
-                <a className="order__row" href={profile.github} target="_blank" rel="noreferrer">
-                  <span>GitHub</span>
-                  <b>github.com/Parva101</b>
-                </a>
-                <a className="order__row" href={profile.resume}>
-                  <span>Resume</span>
-                  <b>Download the PDF</b>
-                </a>
-              </div>
-            </Section>
-
-            <section className="notice" aria-labelledby="notice-h">
-              <h2 id="notice-h">Important notice</h2>
-              <p>
-                Figures in this datasheet come from the projects named beside them. Cost and latency results were measured in
-                controlled tests. Client names, patient data and partner materials are left out on purpose, and some code is
-                private. The voice agent is an AI and can get things wrong; for anything that matters, email me.
-              </p>
-            </section>
-          </main>
-        </div>
-
-        <footer className="page-foot">
-          <span>PS-1 datasheet, revision C, December 2026</span>
-          <a href={`mailto:${profile.email}?subject=PS-1%20datasheet%20feedback`}>Submit document feedback</a>
-          <span>© 2026 Parva Sheta</span>
-        </footer>
-      </div>
-
-      <BlockSheet id={opened} order={ORDER} reducedMotion={reduced} onClose={close} onOpen={setOpened} onCall={toCall} />
+      <Drawer id={drawer} onClose={closeDrawer} onOpen={openDrawer} reducedMotion={reduced} />
     </>
   );
 }
