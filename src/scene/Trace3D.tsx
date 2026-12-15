@@ -479,8 +479,19 @@ function build(host: HTMLDivElement, latest: { current: Trace3DProps }) {
     // the recent work in frame, as the opening shot does.
     if (portrait) fit(endPose, introPts, new THREE.Vector3(-0.05, 1.9, 1), 0.03 * W, 0.03 * W, top + 0.04 * H, bottom);
     else fit(endPose, endPts, new THREE.Vector3(-0.07, 1.45, 1), 0.025 * W, 0.025 * W, top, bottom);
+    // Where the headline and lede actually end: the text, not their boxes,
+    // which are wider than the words in them.
     const intro = host.parentElement?.querySelector<HTMLElement>(".hero__intro");
-    const textRight = intro ? intro.offsetLeft + Math.min(intro.offsetWidth, 470) : 0.4 * W;
+    let textRight = 0.4 * W;
+    if (intro) {
+      const range = document.createRange();
+      const left = host.getBoundingClientRect().left;
+      textRight = 0;
+      intro.querySelectorAll("h1, p").forEach((el) => {
+        range.selectNodeContents(el);
+        textRight = Math.max(textRight, range.getBoundingClientRect().right - left);
+      });
+    }
     if (wide) fit(introPose, introPts, new THREE.Vector3(-0.6, 0.78, 1), textRight + 0.01 * W, -0.04 * W, 0.08 * H, 0.1 * H);
     else fit(introPose, introPts, new THREE.Vector3(-0.3, 1.3, 1), 0.04 * W, 0.04 * W, (portrait ? 0.5 : 0.42) * H, 0.1 * H);
   };

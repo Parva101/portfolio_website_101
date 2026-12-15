@@ -1382,6 +1382,51 @@ main {
 .t tbody:last-child tr:last-child th {
   border-bottom: 0;
 }
+/* On a phone each score stacks: metric and value on one line, then the
+   condition, then the span that produced it. */
+@media (max-width: 640px) {
+  .t,
+  .t tbody {
+    display: block;
+    min-width: 0;
+  }
+  .t thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .t__group,
+  .t__group th {
+    display: block;
+  }
+  .t tbody tr:not(.t__group) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 14px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .t tbody tr:not(.t__group) > * {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+  .t tbody tr:not(.t__group) > td:nth-child(3) {
+    grid-column: 1 / -1;
+    margin-top: 8px;
+    font-size: 14px;
+    color: var(--ink-2);
+  }
+  .t tbody tr:not(.t__group) > td:nth-child(4) {
+    grid-column: 1 / -1;
+    margin-top: 8px;
+  }
+  .t tbody:last-child tr:last-child {
+    border-bottom: 0;
+  }
+}
 .fn {
   margin-left: 3px;
   font: 11px var(--mono);

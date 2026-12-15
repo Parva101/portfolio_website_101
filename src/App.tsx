@@ -126,6 +126,26 @@ export default function App() {
     };
   }, [reduced]);
 
+  // A link to a section (/#spans) arrives before the page has rendered, so the
+  // browser has nothing to jump to. Jump once it exists, and again once the
+  // fonts settle the layout, unless the reader has scrolled in between.
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    if (!id) return;
+    const jump = () => document.getElementById(id)?.scrollIntoView({ block: "start" });
+    let moved = false;
+    const onWheel = () => (moved = true);
+    window.addEventListener("wheel", onWheel, { passive: true, once: true });
+    window.addEventListener("touchstart", onWheel, { passive: true, once: true });
+    const raf = requestAnimationFrame(jump);
+    document.fonts?.ready.then(() => !moved && jump());
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("wheel", onWheel);
+      window.removeEventListener("touchstart", onWheel);
+    };
+  }, []);
+
   // Which section is being read, for the top bar.
   useEffect(() => {
     const io = new IntersectionObserver(
