@@ -26,6 +26,9 @@ export default function Session() {
   const room = useRef<Room | null>(null);
   const audio = useRef<HTMLMediaElement[]>([]);
   const timer = useRef<number>(0);
+  // Each start gets a number; ending or restarting makes older attempts stale,
+  // so a connect that finishes after you pressed the button again is dropped.
+  const attempt = useRef(0);
 
   const cleanup = () => {
     window.clearInterval(timer.current);
@@ -35,6 +38,7 @@ export default function Session() {
   };
 
   const finish = (next: State, message: string) => {
+    attempt.current++;
     const r = room.current;
     room.current = null;
     r?.disconnect();
@@ -71,6 +75,8 @@ export default function Session() {
     setStatus("Starting a session. This takes a few seconds.");
     setTurns([]);
     setLines([]);
+    const mine = ++attempt.current;
+    const stale = () => attempt.current !== mine;
     try {
       const res = await fetch("/api/agentic-call", {
         method: "POST",
@@ -80,9 +86,11 @@ export default function Session() {
       if (!res.ok) throw new Error(`The session service answered ${res.status}.`);
       const data = await res.json();
       if (!data?.url || !data?.token) throw new Error("The session service sent an incomplete answer.");
+      if (stale()) return;
       setRunId(data.room ?? null);
 
       const lk = await import("livekit-client");
+      if (stale()) return;
       const r = new lk.Room({ adaptiveStream: true, dynacast: true });
       const isAgent = (p: { kind?: unknown; attributes?: Record<string, string> }) =>
         p.kind === lk.ParticipantKind.AGENT || "lk.agent.state" in (p.attributes ?? {});
@@ -92,7 +100,7 @@ export default function Session() {
         if (!joined) {
           joined = true;
           setState("live");
-          setStatus("Connected. The agent will greet you in a moment.");
+          setStatus("Connected. Say hello whenever you’re ready.");
         }
         const st = p.attributes["lk.agent.state"];
         if (st) setTurns((ts) => stepTurns(ts, st, performance.now()));
@@ -135,8 +143,13 @@ export default function Session() {
       });
 
       await r.connect(data.url, data.token);
+      if (stale()) {
+        r.disconnect();
+        return;
+      }
       room.current = r;
       await r.localParticipant.setMicrophoneEnabled(true);
+      if (stale()) return;
       r.remoteParticipants.forEach((p) => isAgent(p) && onAgent(p));
       if (!joined) {
         setState("waiting");
@@ -145,11 +158,12 @@ export default function Session() {
       const startedAt = performance.now();
       timer.current = window.setInterval(() => {
         if (joinDeadline(startedAt, performance.now(), joined) === "timeout") {
-          finish("error", "The agent didn’t join. It runs on Parva’s own machine and may be offline right now. Email works every time.");
+          finish("idle", "The agent didn’t join. It runs on Parva’s own machine and may be offline right now. Email works every time.");
         }
         if (joined) window.clearInterval(timer.current);
       }, 500);
     } catch (err) {
+      if (stale()) return;
       const msg = err instanceof Error ? err.message : String(err);
       finish(
         "error",
